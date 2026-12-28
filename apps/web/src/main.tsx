@@ -5,6 +5,7 @@ import { Layout } from './components/Layout';
 import { DashboardPlaceholder } from './components/DashboardPlaceholder';
 import { PublicVisitor } from './features/public';
 import { PublicNotices } from './features/public/PublicNotices';
+import { PublicProjects } from './features/public/PublicProjects';
 import { Citizen } from './features/citizens';
 import { WardMember } from './features/wards';
 import './styles.css';
@@ -16,6 +17,7 @@ createRoot(document.getElementById('root')!).render(
         <Route element={<Layout />}>
           <Route index element={<PublicVisitor />} />
           <Route path="notices" element={<PublicNotices />} />
+          <Route path="projects" element={<PublicProjects />} />
           <Route path="citizen" element={<Citizen />} />
           <Route path="ward-member" element={<WardMember />} />
           <Route path="*" element={<DashboardPlaceholder title="Page not found" />} />
