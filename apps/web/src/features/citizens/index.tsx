@@ -63,6 +63,7 @@ export function Citizen() {
         <p>Verified citizen · Vangipuram</p>
         <nav aria-label="Citizen dashboard">
           <a href="#overview">Overview</a>
+          <Link to="/citizen/profile">My profile</Link>
           <a href="#household">My household</a>
           <a href="#services">Citizen services</a>
           <a href="#notifications">Notifications</a>

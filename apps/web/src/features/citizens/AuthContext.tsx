@@ -4,7 +4,7 @@ import { ApiError, apiRequest } from '../../lib/api';
 import './auth.css';
 
 type Session = { token: string; expiresAt: string };
-export type CitizenProfile = { role: string; fullName: string; householdId: string };
+export type CitizenProfile = { role: string; residentId: string; fullName: string; householdId: string };
 type Auth = {
   session: Session | null;
   message: string;
