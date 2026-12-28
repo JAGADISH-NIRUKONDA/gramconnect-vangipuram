@@ -2,6 +2,7 @@ import type { Complaint } from '../domain/complaint.entity';
 
 export interface ComplaintRepository {
   create(complaint: Complaint): Promise<Complaint>;
+  update(complaint: Complaint): Promise<Complaint>;
   findById(id: string): Promise<Complaint | null>;
   findByNumber(complaintNumber: string): Promise<Complaint | null>;
   findAll(): Promise<Complaint[]>;
@@ -11,6 +12,11 @@ export class InMemoryComplaintRepository implements ComplaintRepository {
   private readonly items = new Map<string, Complaint>();
 
   async create(complaint: Complaint): Promise<Complaint> {
+    this.items.set(complaint.id, { ...complaint });
+    return { ...complaint };
+  }
+
+  async update(complaint: Complaint): Promise<Complaint> {
     this.items.set(complaint.id, { ...complaint });
     return { ...complaint };
   }

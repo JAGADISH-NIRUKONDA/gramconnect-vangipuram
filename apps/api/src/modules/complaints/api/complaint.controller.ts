@@ -1,4 +1,8 @@
 import {
+  AssignComplaintUseCase,
+  type AssignComplaintInput,
+} from '../application/assign-complaint.usecase';
+import {
   ListComplaintsUseCase,
   type ListComplaintsQuery,
 } from '../application/list-complaints.usecase';
@@ -29,6 +33,7 @@ export class ComplaintController {
     private readonly submitComplaint: SubmitComplaintUseCase,
     private readonly addComplaintAttachment?: AddComplaintAttachmentUseCase,
     private readonly listComplaints?: ListComplaintsUseCase,
+    private readonly assignComplaint?: AssignComplaintUseCase,
   ) {}
 
   /** GET /api/v1/complaints/categories */
@@ -64,6 +69,36 @@ export class ComplaintController {
           status: 400,
           body: { error: 'VALIDATION_ERROR', details: err.details },
         };
+      }
+      return { status: 500, body: { error: 'INTERNAL_SERVER_ERROR' } };
+    }
+  }
+
+  /** PATCH /api/v1/complaints/:id/assign */
+  async assign(req: {
+    params: { id: string };
+    body: Partial<AssignComplaintInput>;
+    authUserId?: string;
+  }): Promise<HttpResponse> {
+    if (!this.assignComplaint) {
+      return { status: 501, body: { error: 'NOT_IMPLEMENTED' } };
+    }
+    try {
+      const updated = await this.assignComplaint.execute({
+        complaintId: req.params.id,
+        staffId: req.body?.staffId,
+        assignedBy: req.authUserId ?? req.body?.assignedBy,
+      });
+      return { status: 200, body: { data: updated } };
+    } catch (err) {
+      if (err instanceof ValidationError) {
+        return {
+          status: 400,
+          body: { error: 'VALIDATION_ERROR', details: err.details },
+        };
+      }
+      if (err instanceof NotFoundError) {
+        return { status: 404, body: { error: 'NOT_FOUND', message: err.message } };
       }
       return { status: 500, body: { error: 'INTERNAL_SERVER_ERROR' } };
     }

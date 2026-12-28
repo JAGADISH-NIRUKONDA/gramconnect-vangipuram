@@ -7,4 +7,5 @@ export * from './infrastructure/complaint-attachment.repository';
 export * from './application/submit-complaint.usecase';
 export * from './application/add-complaint-attachment.usecase';
 export * from './application/list-complaints.usecase';
+export * from './application/assign-complaint.usecase';
 export * from './api/complaint.controller';
