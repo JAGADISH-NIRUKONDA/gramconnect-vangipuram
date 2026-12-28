@@ -18,4 +18,5 @@ export * from './application/get-complaint-history.usecase';
 export * from './application/update-complaint-priority.usecase';
 export * from './application/complaint-comments.usecase';
 export * from './application/reassign-complaint.usecase';
+export * from './application/escalate-complaint.usecase';
 export * from './api/complaint.controller';
