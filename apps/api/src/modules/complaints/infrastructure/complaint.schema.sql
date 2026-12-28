@@ -25,3 +25,19 @@ CREATE INDEX IF NOT EXISTS idx_complaints_ward_status ON complaints (ward_number
 CREATE INDEX IF NOT EXISTS idx_complaints_created_at ON complaints (created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_complaints_category ON complaints (category);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_complaints_number ON complaints (complaint_number);
+
+-- PR085: Complaint photo attachments
+CREATE TABLE IF NOT EXISTS complaint_attachments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  complaint_id UUID NOT NULL REFERENCES complaints(id) ON DELETE CASCADE,
+  file_url TEXT NOT NULL,
+  file_name VARCHAR(255) NOT NULL,
+  mime_type VARCHAR(32) NOT NULL
+    CHECK (mime_type IN ('image/jpeg', 'image/png', 'image/webp')),
+  size_bytes INTEGER NOT NULL CHECK (size_bytes > 0 AND size_bytes <= 5242880),
+  uploaded_by UUID NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_complaint_attachments_complaint_id
+  ON complaint_attachments (complaint_id);
