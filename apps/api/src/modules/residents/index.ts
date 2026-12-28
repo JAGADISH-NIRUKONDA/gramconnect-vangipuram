@@ -1,6 +1,6 @@
 import express, { type ErrorRequestHandler } from "express";
 import { Prisma, type PrismaClient } from "@prisma/client";
-import { requireAccess, requireOwnership, requireWardOrOwnership, notFound, uuid } from "../households/access.ts";
+import { filterByWard, requireAccess, requireOwnership, requireWardOrOwnership, notFound, uuid } from "../households/access.ts";
 
 export type { Resident } from "@prisma/client";
 
@@ -20,7 +20,7 @@ export function residentRouter(db: PrismaClient) {
     },
   } as const;
 
-  router.get("/", requireAccess, async (_req, res) => {
+  router.get("/", requireAccess, filterByWard, async (_req, res) => {
     const residents = await db.resident.findMany({
       where: { household: { wardId: { in: res.locals.wardIds } } },
       select: profile,

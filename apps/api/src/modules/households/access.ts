@@ -31,6 +31,21 @@ const checkAccess = (allowOwnership: boolean): RequestHandler => (req, res, next
 export const requireAccess = checkAccess(false);
 export const requireWardOrOwnership = checkAccess(true);
 
+export const filterByWard: RequestHandler = (req, res, next) => {
+  const { wardId } = req.query;
+  if (wardId === undefined) return next();
+  if (typeof wardId !== "string" || !uuid.test(wardId.toLowerCase())) {
+    return res.status(400).json({
+      error: "VALIDATION_ERROR",
+      details: { wardId: "Expected a single valid ward UUID." },
+    });
+  }
+
+  const id = wardId.toLowerCase();
+  res.locals.wardIds = res.locals.wardIds.includes(id) ? [id] : [];
+  next();
+};
+
 export const notFound = { error: "NOT_FOUND", message: "Household not found." };
 export const requireOwnership: RequestHandler = (req, res, next) => {
   const field = req.method === "POST" ? "householdId" : "id";
