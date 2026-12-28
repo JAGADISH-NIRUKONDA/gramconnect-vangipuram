@@ -72,6 +72,35 @@ const formatRoleDisplayName = (role: string) =>
     .join(" ");
 
   router.use(authenticateAdmin(db), requireRoles(USER_ROLES.SUPER_ADMIN));
+  router.get("/citizens", async (req, res) => {
+    const rawPage = req.query.page;
+    const rawLimit = req.query.limit;
+    const page = rawPage === undefined ? 1 : Number(rawPage);
+    const limit = rawLimit === undefined ? 20 : Number(rawLimit);
+    if (!Number.isInteger(page) || page < 1 || !Number.isInteger(limit) || limit < 1 || limit > 100) {
+      return sendError(res, 400, "Invalid pagination parameters");
+    }
+    const [items, total] = await Promise.all([
+      db.citizenAccount.findMany({
+        skip: (page - 1) * limit,
+        take: limit,
+        orderBy: { createdAt: "desc" },
+        select: {
+          id: true,
+          username: true,
+          isActive: true,
+          verifiedAt: true,
+          createdAt: true,
+          resident: { select: { fullName: true, householdId: true } },
+        },
+      }),
+      db.citizenAccount.count(),
+    ]);
+    sendSuccess(res, 200, "Citizen accounts", {
+      items,
+      pagination: { total, page, limit, totalPages: Math.ceil(total / limit) },
+    });
+  });
   router.post("/citizens", express.json({ limit: "4kb" }), provisionCitizen(db));
   router.get("/me", (req: AuthenticatedRequest, res) => {
     sendSuccess(res, 200, "Administrator profile", req.user);
