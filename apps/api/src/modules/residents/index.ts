@@ -7,6 +7,25 @@ export type { Resident } from "@prisma/client";
 export function residentRouter(db: PrismaClient) {
   const router = express.Router();
 
+  router.get("/", requireAccess, async (_req, res) => {
+    const residents = await db.resident.findMany({
+      where: { household: { wardId: { in: res.locals.wardIds } } },
+      select: {
+        id: true,
+        fullName: true,
+        isActive: true,
+        household: {
+          select: {
+            id: true,
+            householdNumber: true,
+            ward: { select: { id: true, wardNumber: true, name: true } },
+          },
+        },
+      },
+    });
+    res.json({ data: residents });
+  });
+
   router.post("/", requireAccess, express.json(), requireOwnership, async (req, res) => {
     const details: Record<string, string> = {};
     for (const field of ["fullName", "gender", "relationshipToHead"]) {
