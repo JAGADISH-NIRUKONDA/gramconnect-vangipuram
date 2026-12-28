@@ -105,7 +105,7 @@ export function HouseholdPage() {
   );
 }
 
-function DashboardStatistics({ householdId }: { householdId: string }) {
+function DashboardStatistics({ householdId, unread }: { householdId: string; unread?: number }) {
   const { session, logout } = useAuth();
   const [count, setCount] = useState<number | null>();
 
@@ -135,17 +135,56 @@ function DashboardStatistics({ householdId }: { householdId: string }) {
         <dt>Household members</dt>
         <dd aria-live="polite">{count === undefined && householdId ? 'Loading…' : count ?? 'Unavailable'}</dd>
       </div>
-      {['Submitted service requests', 'Pending complaints', 'Unread notifications'].map(label => (
+      {['Submitted service requests', 'Pending complaints'].map(label => (
         <div key={label} className="citizen-panel">
           <dt>{label}</dt>
           <dd>Unavailable</dd>
         </div>
       ))}
+      <div className="citizen-panel">
+        <dt>Unread notifications</dt>
+        <dd>{unread ?? 'Unavailable'}</dd>
+      </div>
     </dl>
   );
 }
 
-export function Citizen() {
+export type CitizenNotification = {
+  id: string;
+  title: string;
+  message: string;
+  createdAt: string;
+  isRead: boolean;
+};
+
+export function NotificationPanel({ items }: { items?: CitizenNotification[] }) {
+  return (
+    <section className="citizen-panel" id="notifications" aria-labelledby="notifications-heading">
+      <h2 id="notifications-heading">Notifications</h2>
+      {!items ? (
+        <p role="status">Personal notifications are currently unavailable.</p>
+      ) : !items.length ? (
+        <p role="status">You have no notifications.</p>
+      ) : (
+        <ul className="citizen-notifications">
+          {items.map(item => (
+            <li key={item.id}>
+              <h3>{item.title}</h3>
+              <span className={item.isRead ? 'read' : 'unread'}>{item.isRead ? 'Read' : 'Unread'}</span>
+              <p>{item.message}</p>
+              <time dateTime={item.createdAt}>
+                {new Date(item.createdAt).toLocaleDateString('en-IN', { dateStyle: 'medium', timeZone: 'Asia/Kolkata' })}
+              </time>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+// Leave notifications undefined until the authenticated notification API is mounted.
+export function Citizen({ notifications }: { notifications?: CitizenNotification[] }) {
   const { fullName, householdId } = useOutletContext<CitizenProfile>();
   const { logout } = useAuth();
   return (
@@ -172,17 +211,15 @@ export function Citizen() {
             <h1>Welcome, {fullName}</h1>
           </div>
         </Card>
-        <DashboardStatistics key={`stats-${householdId}`} householdId={householdId} />
+        <DashboardStatistics key={`stats-${householdId}`} householdId={householdId}
+          unread={notifications?.filter(item => !item.isRead).length} />
         <HouseholdCard key={householdId} id={householdId} />
         <section className="citizen-panel" id="services">
           <h2>Citizen services</h2>
           <Link to="/notices">Village notices <span aria-hidden="true">→</span></Link>
           <Link to="/projects">Development projects <span aria-hidden="true">→</span></Link>
         </section>
-        <section className="citizen-panel" id="notifications">
-          <h2>Notifications</h2>
-          <p>Personal notifications are currently unavailable.</p>
-        </section>
+        <NotificationPanel items={notifications} />
       </div>
     </div>
   );
