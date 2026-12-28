@@ -15,37 +15,40 @@ As outlined in [docs/architecture.md](docs/architecture.md), GramConnect is plan
 - **Welfare & Schemes (`schemes`)**: Scheme eligibility information and application/beneficiary tracking.
 - **Announcements & Notices (`notices`)**: Gram Sabha schedules, public notices, and ward-level updates.
 
-## Technology Stack (Planned)
+## Technology Stack
 
-- **Backend**: Node.js + TypeScript (modular monolith)
-- **Web Portal**: React + TypeScript
-- **Mobile App**: Expo / React Native + TypeScript
+- Backend uses Node.js, TypeScript and Express in a modular monolith.
+- Prisma manages SQLite and database migrations.
+- The planned web and mobile clients use React and Expo / React Native with TypeScript.
 
-## Repository Structure
+## API setup
 
-```text
-gramconnect-vangipuram/
-├── apps/
-│   └── api/
-│       ├── .env
-│       └── .env.example
-├── docs/
-│   └── architecture.md
-├── .gitignore
-└── README.md
+Use Node.js 22.17+ and npm. From the repository root run
+
+```sh
+cd apps/api
+npm ci
+cp .env.example .env
+npm run build
+npm run db:init
+npm run db:deploy
+npm start
 ```
 
-> **Note:** The repository is currently in its initial bootstrap phase. Application source code and `package.json` manifests have not been added yet.
+On Windows PowerShell, use `Copy-Item .env.example .env` for the copy step.
+The default `PORT` is 3000. Prisma resolves `DATABASE_URL=file:./dev.db`
+relative to `prisma/schema.prisma`, creating `apps/api/prisma/dev.db`.
 
-## Local Setup
+Use `npm run dev` for development with automatic restarts.
+[GET /health](http://localhost:3000/health) returns HTTP 200 with
+`{"status":"ok"}` when the database responds and HTTP 503 if the query fails.
 
-1. Clone the repository:
-   ```bash
-   git clone <repository-url>
-   cd gramconnect-vangipuram
-   ```
-2. Configure environment variables for the API (when application code is added):
-   ```bash
-   cp apps/api/.env.example apps/api/.env
-   ```
-3. Refer to [docs/architecture.md](docs/architecture.md) for the planned system design and module boundaries.
+## Project structure
+
+- `apps/api/src/index.ts` starts the server and registers the health check.
+- `apps/api/src/modules/` includes empty wards, households and residents directories.
+- `apps/api/prisma/` contains the schema and migration history.
+
+There are no business tables yet. After editing the schema, run
+`npm run db:migrate -- --name change_name` from `apps/api` and commit the
+generated migration. Use `npm run db:deploy` to apply committed migrations.

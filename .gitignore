@@ -46,3 +46,7 @@ Thumbs.db
 .idea/
 *.swp
 *.swo
+
+# Local SQLite databases and journal files
+/apps/api/prisma/*.db
+/apps/api/prisma/*.db-*
