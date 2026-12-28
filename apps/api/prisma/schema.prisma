@@ -44,6 +44,7 @@ model Resident {
   householdId        String    @map("household_id")
   household          Household @relation(fields: [householdId], references: [id], onDelete: Restrict)
   relationshipToHead String    @map("relationship_to_head")
+  account            CitizenAccount?
   isActive           Boolean   @default(true) @map("is_active")
   createdAt          DateTime  @default(now()) @map("created_at")
   updatedAt          DateTime  @updatedAt @map("updated_at")
@@ -61,6 +62,7 @@ model Administrator {
   createdAt    DateTime       @default(now()) @map("created_at")
   updatedAt    DateTime       @updatedAt @map("updated_at")
   sessions     AdminSession[]
+  verifiedCitizens CitizenAccount[]
 
   @@map("administrators")
 }
@@ -75,4 +77,33 @@ model AdminSession {
   @@index([adminId])
   @@index([expiresAt])
   @@map("admin_sessions")
+}
+
+model CitizenAccount {
+  id           String           @id @default(uuid())
+  residentId   String           @unique @map("resident_id")
+  resident     Resident         @relation(fields: [residentId], references: [id], onDelete: Restrict)
+  username     String           @unique
+  passwordHash String           @map("password_hash")
+  isActive     Boolean          @default(true) @map("is_active")
+  verifiedAt   DateTime?        @map("verified_at")
+  verifiedById String?          @map("verified_by_id")
+  verifiedBy   Administrator?   @relation(fields: [verifiedById], references: [id], onDelete: Restrict)
+  createdAt    DateTime         @default(now()) @map("created_at")
+  updatedAt    DateTime         @updatedAt @map("updated_at")
+  sessions     CitizenSession[]
+
+  @@map("citizen_accounts")
+}
+
+model CitizenSession {
+  tokenHash String         @id @map("token_hash")
+  accountId String         @map("account_id")
+  account   CitizenAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  createdAt DateTime       @default(now()) @map("created_at")
+  expiresAt DateTime       @map("expires_at")
+
+  @@index([accountId])
+  @@index([expiresAt])
+  @@map("citizen_sessions")
 }

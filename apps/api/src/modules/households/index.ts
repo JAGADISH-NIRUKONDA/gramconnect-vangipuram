@@ -1,5 +1,5 @@
 import express, { type ErrorRequestHandler } from "express";
-import { filterByWard, requireAccess, requireOwnership, notFound, uuid } from "./access.ts";
+import { filterByWard, householdReadAccess, requireAccess, requireOwnership, notFound, uuid } from "./access.ts";
 import { Prisma, type PrismaClient } from "@prisma/client";
 
 export type { Household } from "@prisma/client";
@@ -62,7 +62,7 @@ export function householdRouter(db: PrismaClient) {
     });
   });
 
-  router.get("/:id", requireAccess, requireOwnership, async (_req, res) => {
+  router.get("/:id", householdReadAccess(db), requireOwnership, async (_req, res) => {
     const household = await db.household.findUnique({
       where: { id: res.locals.householdId, wardId: { in: res.locals.wardIds } },
       include: { ward: { select: { id: true, wardNumber: true, name: true } } },
@@ -73,7 +73,7 @@ export function householdRouter(db: PrismaClient) {
 
   const memberFields = { id: true, fullName: true, relationshipToHead: true, isActive: true } as const;
 
-  router.get("/:id/members", requireAccess, requireOwnership, async (_req, res) => {
+  router.get("/:id/members", householdReadAccess(db), requireOwnership, async (_req, res) => {
     const household = await db.household.findUnique({
       where: { id: res.locals.householdId, wardId: { in: res.locals.wardIds } },
       select: { residents: { select: memberFields } },
