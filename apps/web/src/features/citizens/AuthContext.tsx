@@ -4,6 +4,7 @@ import { ApiError, apiRequest } from '../../lib/api';
 import './auth.css';
 
 type Session = { token: string; expiresAt: string };
+export type CitizenProfile = { role: string; fullName: string; householdId: string };
 type Auth = {
   session: Session | null;
   message: string;
@@ -63,19 +64,19 @@ export function AuthProvider() {
 
 export function ProtectedRoute() {
   const { session, logout } = useAuth();
-  const [verified, setVerified] = useState<Session | null>(null);
+  const [verified, setVerified] = useState<{ session: Session; profile: CitizenProfile } | null>(null);
 
   useEffect(() => {
     if (!session) return;
     const controller = new AbortController();
     async function check(current: Session) {
       try {
-        const { data } = await apiRequest<{ data: { role: string } }>('citizen/me', {
+        const { data } = await apiRequest<{ data: CitizenProfile }>('citizen/me', {
           headers: headers(current), signal: controller.signal, cache: 'no-store',
         });
         if (controller.signal.aborted) return;
         if (data?.role !== 'VILLAGER') return logout('Citizen access is required.');
-        setVerified(current);
+        setVerified({ session: current, profile: data });
       } catch (error) {
         if (controller.signal.aborted) return;
         logout(error instanceof ApiError && error.status === 401 ? expired :
@@ -92,13 +93,6 @@ export function ProtectedRoute() {
   }, [session, logout]);
 
   if (!session) return <Navigate to="/login" replace />;
-  if (verified !== session) return <p role="status">Checking citizen access…</p>;
-  return (
-    <>
-      <div className="citizen-actions">
-        <button type="button" onClick={() => logout()}>Sign out</button>
-      </div>
-      <Outlet />
-    </>
-  );
+  if (verified?.session !== session) return <p role="status">Checking citizen access…</p>;
+  return <Outlet context={verified.profile} />;
 }

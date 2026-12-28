@@ -1,0 +1,62 @@
+.citizen-dashboard, .citizen-content {
+  display: grid;
+  gap: 1.25rem;
+  align-items: start;
+  overflow-wrap: anywhere;
+}
+.citizen-dashboard { grid-template-columns: 15rem minmax(0, 1fr); }
+.citizen-content { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.citizen-content .card, .citizen-content #notifications { grid-column: 1 / -1; }
+.citizen-content .card { padding: 3rem 2rem; }
+.citizen-content h1 { font-size: clamp(1.8rem, 3vw, 2.75rem); margin-bottom: 0; }
+.citizen-panel {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  padding: 1.4rem;
+  scroll-margin-top: 1rem;
+  align-self: stretch;
+}
+.citizen-panel h2 { margin: 0 0 1rem; font-size: 1.2rem; }
+.citizen-panel p, .citizen-panel dt { color: #51636a; line-height: 1.5; margin: .3rem 0 0; }
+.citizen-panel dl { margin: 0; display: grid; gap: .6rem; }
+.citizen-panel dt, .citizen-dashboard aside p { font-size: .9rem; }
+.citizen-panel dd { margin: 0; font-weight: 600; }
+.citizen-avatar {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  background: #def2e8;
+  color: var(--green);
+  border-radius: 50%;
+  font-size: 1.35rem;
+  font-weight: 700;
+  margin-bottom: .8rem;
+}
+.citizen-dashboard aside { align-self: start; }
+.citizen-panel nav { border-top: 1px solid var(--line); margin: 1.2rem 0; padding-top: .6rem; }
+.citizen-panel a {
+  display: flex;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: .8rem;
+  border-radius: .55rem;
+  text-decoration: none;
+  font-weight: 600;
+}
+.citizen-panel > a { margin-top: .6rem; background: #f0f7f2; }
+.citizen-panel a:hover { background: #def2e8; }
+.citizen-dashboard .citizen-actions { margin: 0; }
+.citizen-actions button { width: 100%; }
+
+@media (max-width: 58rem) {
+  .citizen-dashboard { grid-template-columns: 1fr; }
+  .citizen-panel nav { display: flex; flex-wrap: wrap; }
+  .citizen-dashboard .citizen-actions { justify-content: start; }
+  .citizen-actions button { width: auto; }
+}
+@media (max-width: 46rem) {
+  .citizen-content { grid-template-columns: 1fr; }
+  .citizen-content .card { padding: 1.5rem 1.5rem 45vw; }
+}
