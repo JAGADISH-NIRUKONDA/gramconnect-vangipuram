@@ -80,8 +80,25 @@ const formatRoleDisplayName = (role: string) =>
     if (!Number.isInteger(page) || page < 1 || !Number.isInteger(limit) || limit < 1 || limit > 100) {
       return sendError(res, 400, "Invalid pagination parameters");
     }
+    const rawSearch = req.query.search;
+    if (rawSearch !== undefined && typeof rawSearch !== "string") {
+      return sendError(res, 400, "Invalid search parameter");
+    }
+    const search = typeof rawSearch === "string" ? rawSearch.trim() : "";
+    if (search.length > 100) {
+      return sendError(res, 400, "Invalid search parameter");
+    }
+    const where = search
+      ? {
+          OR: [
+            { username: { contains: search } },
+            { resident: { fullName: { contains: search } } },
+          ],
+        }
+      : undefined;
     const [items, total] = await Promise.all([
       db.citizenAccount.findMany({
+        where,
         skip: (page - 1) * limit,
         take: limit,
         orderBy: { createdAt: "desc" },
@@ -94,7 +111,7 @@ const formatRoleDisplayName = (role: string) =>
           resident: { select: { fullName: true, householdId: true } },
         },
       }),
-      db.citizenAccount.count(),
+      db.citizenAccount.count({ where }),
     ]);
     sendSuccess(res, 200, "Citizen accounts", {
       items,
