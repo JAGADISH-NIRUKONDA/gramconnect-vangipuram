@@ -11,4 +11,5 @@ export * from './application/review-service-request.usecase';
 export * from './application/additional-info.usecase';
 export * from './application/track-service-request.usecase';
 export * from './application/get-service-history.usecase';
+export * from './application/cancel-service-request.usecase';
 export * from './api/service-request.controller';
