@@ -31,3 +31,18 @@ CREATE INDEX IF NOT EXISTS idx_service_requests_status ON service_requests (stat
 CREATE INDEX IF NOT EXISTS idx_service_requests_category ON service_requests (category);
 CREATE INDEX IF NOT EXISTS idx_service_requests_assigned_staff ON service_requests (assigned_staff_id);
 CREATE INDEX IF NOT EXISTS idx_service_requests_created_at ON service_requests (created_at DESC);
+
+-- PR100: Additional information requests
+CREATE TABLE IF NOT EXISTS service_info_requests (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  service_request_id UUID NOT NULL REFERENCES service_requests(id) ON DELETE CASCADE,
+  requested_by UUID NOT NULL,
+  message TEXT NOT NULL,
+  response TEXT,
+  attachment_urls JSONB NOT NULL DEFAULT '[]'::jsonb,
+  responded_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_service_info_requests_service_id
+  ON service_info_requests (service_request_id, created_at ASC);
