@@ -1,5 +1,5 @@
 import express, { type ErrorRequestHandler } from "express";
-import { requireAccess, requireOwnership, notFound, uuid } from "./access.ts";
+import { filterByWard, requireAccess, requireOwnership, notFound, uuid } from "./access.ts";
 import { Prisma, type PrismaClient } from "@prisma/client";
 
 export type { Household } from "@prisma/client";
@@ -7,7 +7,7 @@ export type { Household } from "@prisma/client";
 export function householdRouter(db: PrismaClient) {
   const router = express.Router();
 
-  router.get("/", requireAccess, async (req, res) => {
+  router.get("/", requireAccess, filterByWard, async (req, res) => {
     const { search } = req.query;
     const term = typeof search === "string" ? search.trim().toLowerCase() : "";
     if (search !== undefined && (!term || term.length > 100 || term.includes("\0"))) {
