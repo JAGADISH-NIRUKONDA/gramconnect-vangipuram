@@ -12,6 +12,14 @@ export function createApp(db: PrismaClient): Express {
 
   app.use("/api/wards", wardRouter(db));
 
+  app.get("/api/v1/health", (_req, res) => {
+    res.status(200).json({
+      success: true,
+      message: "GramConnect API is running",
+      timestamp: new Date().toISOString(),
+    });
+  });
+
   app.get("/health", async (_req, res) => {
     try {
       await db.$queryRaw`SELECT 1`;
