@@ -59,6 +59,21 @@
 .citizen-dashboard .citizen-actions { margin: 0; }
 .citizen-actions button { width: 100%; }
 
+.citizen-notifications { margin: 0; padding: 0; list-style: none; }
+.citizen-notifications li {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .5rem 1rem;
+  padding-block: 1rem;
+  border-top: 1px solid var(--line);
+}
+.citizen-notifications h3 { font-size: 1rem; margin: 0 auto 0 0; }
+.citizen-notifications p { flex-basis: 100%; margin: 0; white-space: pre-line; }
+.citizen-notifications time, .citizen-notifications span { font-size: .875rem; color: #51636a; }
+.citizen-notifications span { background: #eff3f5; border-radius: 1rem; padding: .2rem .65rem; }
+.citizen-notifications .unread { color: var(--green); background: #def2e8; font-weight: 700; }
+
 @media (max-width: 58rem) {
   .citizen-dashboard { grid-template-columns: 1fr; }
   .citizen-panel nav { display: flex; flex-wrap: wrap; }
