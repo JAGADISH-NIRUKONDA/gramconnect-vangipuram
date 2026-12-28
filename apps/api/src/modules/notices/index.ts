@@ -3,4 +3,5 @@ export * from './domain/notice-localization';
 export * from './infrastructure/notice.repository';
 export * from './application/create-notice.usecase';
 export * from './application/publish-notice.usecase';
+export * from './application/list-notices.usecase';
 export * from './api/notice.controller';

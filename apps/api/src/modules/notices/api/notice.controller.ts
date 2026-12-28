@@ -1,4 +1,9 @@
 import {
+  ListNoticesUseCase,
+  type ListNoticesQuery,
+} from '../application/list-notices.usecase';
+import { NOTICE_CATEGORY_LABELS } from '../domain/notice-localization';
+import {
   ArchiveNoticeUseCase,
   PublishNoticeUseCase,
 } from '../application/publish-notice.usecase';
@@ -19,7 +24,29 @@ export class NoticeController {
     private readonly createNotice: CreateNoticeUseCase,
     private readonly publishNotice?: PublishNoticeUseCase,
     private readonly archiveNotice?: ArchiveNoticeUseCase,
+    private readonly listNotices?: ListNoticesUseCase,
   ) {}
+
+  /** GET /api/v1/notices/categories */
+  async listCategories(): Promise<NoticeHttpResponse> {
+    const categories = Object.entries(NOTICE_CATEGORY_LABELS).map(
+      ([code, labels]) => ({ code, labelEn: labels.en, labelTe: labels.te }),
+    );
+    return { status: 200, body: { data: categories } };
+  }
+
+  /** GET /api/v1/notices */
+  async list(req: { query?: ListNoticesQuery } = {}): Promise<NoticeHttpResponse> {
+    if (!this.listNotices) {
+      return { status: 501, body: { error: 'NOT_IMPLEMENTED' } };
+    }
+    try {
+      const result = await this.listNotices.execute(req.query ?? {});
+      return { status: 200, body: { data: result } };
+    } catch {
+      return { status: 500, body: { error: 'INTERNAL_SERVER_ERROR' } };
+    }
+  }
 
   /** POST /api/v1/notices */
   async create(req: {
