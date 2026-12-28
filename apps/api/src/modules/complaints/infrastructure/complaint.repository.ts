@@ -3,6 +3,7 @@ import type { Complaint } from '../domain/complaint.entity';
 export interface ComplaintRepository {
   create(complaint: Complaint): Promise<Complaint>;
   findById(id: string): Promise<Complaint | null>;
+  findByNumber(complaintNumber: string): Promise<Complaint | null>;
   findAll(): Promise<Complaint[]>;
 }
 
@@ -17,6 +18,13 @@ export class InMemoryComplaintRepository implements ComplaintRepository {
   async findById(id: string): Promise<Complaint | null> {
     const found = this.items.get(id);
     return found ? { ...found } : null;
+  }
+
+  async findByNumber(complaintNumber: string): Promise<Complaint | null> {
+    for (const item of this.items.values()) {
+      if (item.complaintNumber === complaintNumber) return { ...item };
+    }
+    return null;
   }
 
   async findAll(): Promise<Complaint[]> {

@@ -13,6 +13,7 @@ export type ComplaintPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 
 export interface Complaint {
   id: string;
+  complaintNumber: string;
   title: string;
   description: string;
   category: ComplaintCategory;
@@ -27,6 +28,7 @@ export interface Complaint {
 
 export interface CreateComplaintRecord {
   id: string;
+  complaintNumber: string;
   title: string;
   description: string;
   category?: ComplaintCategory;
@@ -43,6 +45,7 @@ export function createComplaintEntity(
 ): Complaint {
   return {
     id: input.id,
+    complaintNumber: input.complaintNumber,
     title: input.title.trim(),
     description: input.description.trim(),
     category: input.category ?? 'OTHER',
