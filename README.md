@@ -1,21 +1,51 @@
-# GramConnect — Vangipuram
+# GramConnect — Vangipuram Panchayat Management System
 
-Village Panchayat Management System serving **Vangipuram, Andhra Pradesh**.
+An independent community-support platform for **Vangipuram, Andhra Pradesh**, designed to help residents, field staff, and local administrators organize day-to-day Gram Panchayat workflows, service requests, and public information.
 
-## Overview
+> **Disclaimer:** GramConnect is an independent community-support platform and is **not** an official government portal.
 
-GramConnect digitizes day-to-day Gram Panchayat operations, citizen services, and local governance workflows for Vangipuram, providing a unified platform for residents, field staff, and Panchayat administrators.
+## Purpose & Planned Features
 
-## Planned Architecture
+As outlined in [docs/architecture.md](docs/architecture.md), GramConnect is planned around a modular monolith architecture covering:
 
-The system is designed as a **modular monolith** to keep deployment and maintenance simple while preserving clear domain boundaries:
+- **Identity & Access (`auth`)**: Role-based access for residents, field staff, and administrators.
+- **Citizen & Household Registry (`citizens`)**: Resident profiles, household records, and ward mapping.
+- **Grievances & Service Requests (`grievances`)**: Reporting, assignment, and status tracking for local issues (water, sanitation, streetlights, roads).
+- **Certificates & Approvals (`certificates`)**: Intake, verification, and issuance workflows for local certificates and NOCs.
+- **Welfare & Schemes (`schemes`)**: Scheme eligibility information and application/beneficiary tracking.
+- **Announcements & Notices (`notices`)**: Gram Sabha schedules, public notices, and ward-level updates.
+
+## Technology Stack (Planned)
 
 - **Backend**: Node.js + TypeScript (modular monolith)
-- **Web**: React + TypeScript (Panchayat administration & staff portal)
-- **Mobile**: Expo / React Native + TypeScript (citizen & field-worker app)
+- **Web Portal**: React + TypeScript
+- **Mobile App**: Expo / React Native + TypeScript
 
-See [docs/architecture.md](docs/architecture.md) for the planned architecture and module breakdown.
+## Repository Structure
 
-## Repository Status
+```text
+gramconnect-vangipuram/
+├── apps/
+│   └── api/
+│       ├── .env
+│       └── .env.example
+├── docs/
+│   └── architecture.md
+├── .gitignore
+└── README.md
+```
 
-This repository is currently in the initial bootstrap phase. Application code and dependencies have not been added yet.
+> **Note:** The repository is currently in its initial bootstrap phase. Application source code and `package.json` manifests have not been added yet.
+
+## Local Setup
+
+1. Clone the repository:
+   ```bash
+   git clone <repository-url>
+   cd gramconnect-vangipuram
+   ```
+2. Configure environment variables for the API (when application code is added):
+   ```bash
+   cp apps/api/.env.example apps/api/.env
+   ```
+3. Refer to [docs/architecture.md](docs/architecture.md) for the planned system design and module boundaries.
