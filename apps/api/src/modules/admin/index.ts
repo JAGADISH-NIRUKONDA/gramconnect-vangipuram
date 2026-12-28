@@ -6,6 +6,7 @@ import type { PrismaClient } from "@prisma/client";
 import { requireRoles, USER_ROLES, type AuthenticatedRequest } from "../../middleware/rbac.middleware.ts";
 import { sendError, sendSuccess } from "../../utils/api-response.ts";
 import { hashPassword, normalizeUsername } from "./credentials.ts";
+import { provisionCitizen } from "../citizens/index.ts";
 
 const digest = (token: string) => createHash("sha256").update(token).digest("hex");
 const lifetime = 60 * 60 * 1000;
@@ -64,6 +65,7 @@ export function adminRouter(db: PrismaClient) {
   });
 
   router.use(authenticateAdmin(db), requireRoles(USER_ROLES.SUPER_ADMIN));
+  router.post("/citizens", express.json({ limit: "4kb" }), provisionCitizen(db));
   router.get("/me", (req: AuthenticatedRequest, res) => {
     sendSuccess(res, 200, "Administrator profile", req.user);
   });
