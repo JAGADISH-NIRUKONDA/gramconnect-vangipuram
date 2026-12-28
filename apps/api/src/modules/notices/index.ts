@@ -1,4 +1,5 @@
 export * from './domain/notice.entity';
+export * from './domain/notice-localization';
 export * from './infrastructure/notice.repository';
 export * from './application/create-notice.usecase';
 export * from './application/publish-notice.usecase';

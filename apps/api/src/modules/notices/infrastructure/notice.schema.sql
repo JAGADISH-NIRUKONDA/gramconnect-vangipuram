@@ -4,6 +4,8 @@ CREATE TABLE IF NOT EXISTS notices (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   title VARCHAR(200) NOT NULL,
   body TEXT NOT NULL,
+  title_te VARCHAR(240),
+  body_te TEXT,
   category VARCHAR(32) NOT NULL DEFAULT 'GENERAL'
     CHECK (category IN (
       'GRAM_SABHA', 'WATER_SUPPLY', 'HEALTH', 'TAX_DEADLINE',

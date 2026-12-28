@@ -34,6 +34,8 @@ export const VALID_NOTICE_CATEGORIES = new Set<NoticeCategory>([
 export interface CreateNoticeInput {
   title: string;
   body: string;
+  titleTe?: string | null;
+  bodyTe?: string | null;
   category?: NoticeCategory;
   wardNumbers?: number[];
   createdBy: string;
@@ -79,6 +81,8 @@ export class CreateNoticeUseCase {
       id: randomUUID(),
       title: input.title!.trim(),
       body: input.body!.trim(),
+      titleTe: input.titleTe,
+      bodyTe: input.bodyTe,
       category: input.category ?? 'GENERAL',
       wardNumbers: wards,
       createdBy: input.createdBy!.trim(),
