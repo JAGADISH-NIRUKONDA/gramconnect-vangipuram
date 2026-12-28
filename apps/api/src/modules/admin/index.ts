@@ -88,14 +88,25 @@ const formatRoleDisplayName = (role: string) =>
     if (search.length > 100) {
       return sendError(res, 400, "Invalid search parameter");
     }
-    const where = search
-      ? {
-          OR: [
-            { username: { contains: search } },
-            { resident: { fullName: { contains: search } } },
-          ],
-        }
-      : undefined;
+    const rawStatus = req.query.status;
+    if (rawStatus !== undefined && typeof rawStatus !== "string") {
+      return sendError(res, 400, "Invalid status parameter");
+    }
+    const normalizedStatus = typeof rawStatus === "string" ? rawStatus.trim().toLowerCase() : undefined;
+    if (normalizedStatus !== undefined && normalizedStatus !== "active" && normalizedStatus !== "inactive") {
+      return sendError(res, 400, "Invalid status parameter");
+    }
+    const where = {
+      ...(normalizedStatus !== undefined ? { isActive: normalizedStatus === "active" } : {}),
+      ...(search
+        ? {
+            OR: [
+              { username: { contains: search } },
+              { resident: { fullName: { contains: search } } },
+            ],
+          }
+        : {}),
+    };
     const [items, total] = await Promise.all([
       db.citizenAccount.findMany({
         where,
