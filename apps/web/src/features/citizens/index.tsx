@@ -187,13 +187,23 @@ export function NotificationPanel({ items }: { items?: CitizenNotification[] }) 
 export function Citizen({ notifications }: { notifications?: CitizenNotification[] }) {
   const { fullName, householdId } = useOutletContext<CitizenProfile>();
   const { logout } = useAuth();
+  const [menuOpen, setMenuOpen] = useState(false);
   return (
     <div className="citizen-dashboard">
       <aside className="citizen-panel">
         <span className="citizen-avatar" aria-hidden="true">{fullName.slice(0, 1).toUpperCase()}</span>
         <strong>{fullName}</strong>
         <p>Verified citizen · Vangipuram</p>
-        <nav aria-label="Citizen dashboard">
+        <button
+          type="button"
+          className="citizen-menu"
+          aria-controls="citizen-navigation"
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen(open => !open)}
+        >
+          Menu <span aria-hidden="true">{menuOpen ? '−' : '+'}</span>
+        </button>
+        <nav id="citizen-navigation" aria-label="Citizen dashboard" onClick={() => setMenuOpen(false)}>
           <a href="#overview">Overview</a>
           <Link to="/citizen/profile">My profile</Link>
           <Link to="/citizen/household">My household</Link>
