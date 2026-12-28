@@ -28,17 +28,36 @@ export function householdRouter(db: PrismaClient) {
     next();
   };
 
-  router.get("/", requireReadAccess, async (_req, res) => {
+  router.get("/", requireReadAccess, async (req, res) => {
+    const { search } = req.query;
+    const term = typeof search === "string" ? search.trim().toLowerCase() : "";
+    if (search !== undefined && (!term || term.length > 100 || term.includes("\0"))) {
+      return res.status(400).json({
+        error: "VALIDATION_ERROR",
+        details: { search: "Provide one search term of 1 to 100 characters." },
+      });
+    }
+
     const households = await db.household.findMany({
       where: { wardId: { in: res.locals.wardIds } },
       select: {
         id: true,
         householdNumber: true,
+        headName: Boolean(term),
+        address: Boolean(term),
         ward: { select: { id: true, wardNumber: true, name: true } },
         isActive: true,
       },
     });
-    res.json({ data: households });
+    if (!term) return res.json({ data: households });
+
+    // SQLite LIKE only folds ASCII case. Match literal Unicode text within authorized wards.
+    const data = households
+      .filter(({ householdNumber, headName, address }) =>
+        [householdNumber, headName, address].some(value => value.toLowerCase().includes(term))
+      )
+      .map(({ headName, address, ...summary }) => summary);
+    res.json({ data });
   });
 
   router.get("/:id", requireReadAccess, async (req, res) => {
