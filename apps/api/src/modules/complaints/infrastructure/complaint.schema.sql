@@ -44,3 +44,18 @@ CREATE TABLE IF NOT EXISTS complaint_attachments (
 
 CREATE INDEX IF NOT EXISTS idx_complaint_attachments_complaint_id
   ON complaint_attachments (complaint_id);
+
+-- PR089: Complaint update history
+CREATE TABLE IF NOT EXISTS complaint_history (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  complaint_id UUID NOT NULL REFERENCES complaints(id) ON DELETE CASCADE,
+  action VARCHAR(32) NOT NULL,
+  actor_id UUID NOT NULL,
+  from_value TEXT,
+  to_value TEXT,
+  note TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_complaint_history_complaint_id
+  ON complaint_history (complaint_id, created_at ASC);

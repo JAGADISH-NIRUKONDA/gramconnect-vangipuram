@@ -1,3 +1,4 @@
+import { GetComplaintHistoryUseCase } from '../application/get-complaint-history.usecase';
 import {
   UpdateComplaintStatusUseCase,
   type UpdateComplaintStatusInput,
@@ -39,6 +40,7 @@ export class ComplaintController {
     private readonly listComplaints?: ListComplaintsUseCase,
     private readonly assignComplaint?: AssignComplaintUseCase,
     private readonly updateComplaintStatus?: UpdateComplaintStatusUseCase,
+    private readonly getComplaintHistory?: GetComplaintHistoryUseCase,
   ) {}
 
   /** GET /api/v1/complaints/categories */
@@ -74,6 +76,22 @@ export class ComplaintController {
           status: 400,
           body: { error: 'VALIDATION_ERROR', details: err.details },
         };
+      }
+      return { status: 500, body: { error: 'INTERNAL_SERVER_ERROR' } };
+    }
+  }
+
+  /** GET /api/v1/complaints/:id/history */
+  async getHistory(req: { params: { id: string } }): Promise<HttpResponse> {
+    if (!this.getComplaintHistory) {
+      return { status: 501, body: { error: 'NOT_IMPLEMENTED' } };
+    }
+    try {
+      const entries = await this.getComplaintHistory.execute(req.params.id);
+      return { status: 200, body: { data: entries } };
+    } catch (err) {
+      if (err instanceof NotFoundError) {
+        return { status: 404, body: { error: 'NOT_FOUND', message: err.message } };
       }
       return { status: 500, body: { error: 'INTERNAL_SERVER_ERROR' } };
     }
