@@ -109,6 +109,22 @@ const formatRoleDisplayName = (role: string) =>
     ) {
       return sendError(res, 400, "Invalid verificationStatus parameter");
     }
+    const rawSortBy = req.query.sortBy;
+    if (rawSortBy !== undefined && typeof rawSortBy !== "string") {
+      return sendError(res, 400, "Invalid sortBy parameter");
+    }
+    const sortBy = rawSortBy === undefined ? "createdAt" : rawSortBy.trim();
+    if (sortBy !== "createdAt" && sortBy !== "username") {
+      return sendError(res, 400, "Invalid sortBy parameter");
+    }
+    const rawSortOrder = req.query.sortOrder;
+    if (rawSortOrder !== undefined && typeof rawSortOrder !== "string") {
+      return sendError(res, 400, "Invalid sortOrder parameter");
+    }
+    const sortOrder = rawSortOrder === undefined ? "desc" : rawSortOrder.trim().toLowerCase();
+    if (sortOrder !== "asc" && sortOrder !== "desc") {
+      return sendError(res, 400, "Invalid sortOrder parameter");
+    }
     const where = {
       ...(normalizedStatus !== undefined ? { isActive: normalizedStatus === "active" } : {}),
       ...(normalizedVerification !== undefined
@@ -128,7 +144,7 @@ const formatRoleDisplayName = (role: string) =>
         where,
         skip: (page - 1) * limit,
         take: limit,
-        orderBy: { createdAt: "desc" },
+        orderBy: { [sortBy]: sortOrder },
         select: {
           id: true,
           username: true,

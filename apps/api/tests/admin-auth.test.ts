@@ -288,6 +288,22 @@ test("administrator bootstrap, login and session boundaries", async t => {
     assert.equal(pendingBody.data.pagination.total, 1);
   });
 
+  await t.test("sorts citizen accounts by sortBy and sortOrder", async () => {
+    const token = await signIn();
+    assert.equal((await request(token, "/api/admin/citizens?sortBy=email")).status, 400);
+    assert.equal((await request(token, "/api/admin/citizens?sortOrder=random")).status, 400);
+    assert.equal((await request(token, "/api/admin/citizens?sortBy=username&sortBy=createdAt")).status, 400);
+
+    const ascRes = await request(token, "/api/admin/citizens?sortBy=username&sortOrder=asc&status=active");
+    assert.equal(ascRes.status, 200);
+    const ascBody = await ascRes.json() as { data: { items: Array<{ username: string }> } };
+    const ascNames = ascBody.data.items.map((i) => i.username);
+    assert.deepEqual(ascNames, [...ascNames].sort((a, b) => a.localeCompare(b)));
+
+    const descRes = await request(token, "/api/admin/citizens?sortBy=createdAt&sortOrder=desc");
+    assert.equal(descRes.status, 200);
+  });
+
   await t.test("rejects expired sessions and disabled administrators", async () => {
     const token = await signIn();
     await db.adminSession.update({ where: { tokenHash: digest(token) }, data: { expiresAt: new Date(0) } });
