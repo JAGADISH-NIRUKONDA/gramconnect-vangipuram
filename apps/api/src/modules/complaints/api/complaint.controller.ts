@@ -1,4 +1,8 @@
 import {
+  ListComplaintsUseCase,
+  type ListComplaintsQuery,
+} from '../application/list-complaints.usecase';
+import {
   AddComplaintAttachmentUseCase,
   NotFoundError,
   type AddComplaintAttachmentInput,
@@ -24,11 +28,25 @@ export class ComplaintController {
   constructor(
     private readonly submitComplaint: SubmitComplaintUseCase,
     private readonly addComplaintAttachment?: AddComplaintAttachmentUseCase,
+    private readonly listComplaints?: ListComplaintsUseCase,
   ) {}
 
   /** GET /api/v1/complaints/categories */
   async listCategories(): Promise<HttpResponse> {
     return { status: 200, body: { data: listComplaintCategories() } };
+  }
+
+  /** GET /api/v1/complaints */
+  async list(req: { query?: ListComplaintsQuery } = {}): Promise<HttpResponse> {
+    if (!this.listComplaints) {
+      return { status: 501, body: { error: 'NOT_IMPLEMENTED' } };
+    }
+    try {
+      const result = await this.listComplaints.execute(req.query ?? {});
+      return { status: 200, body: { data: result } };
+    } catch {
+      return { status: 500, body: { error: 'INTERNAL_SERVER_ERROR' } };
+    }
   }
 
   /** POST /api/v1/complaints */
