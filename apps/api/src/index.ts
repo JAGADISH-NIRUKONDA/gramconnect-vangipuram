@@ -1,0 +1,18 @@
+import express from "express";
+import { PrismaClient } from "@prisma/client";
+
+const app = express();
+const db = new PrismaClient();
+const port = Number(process.env.PORT ?? 3000);
+
+app.get("/health", async (_req, res) => {
+  try {
+    await db.$queryRaw`SELECT 1`;
+    res.json({ status: "ok" });
+  } catch {
+    res.status(503).json({ status: "unavailable" });
+  }
+});
+
+await db.$connect();
+app.listen(port, () => console.log(`API listening on port ${port}`));
