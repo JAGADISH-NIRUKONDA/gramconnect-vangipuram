@@ -48,6 +48,41 @@ export function householdRouter(db: PrismaClient) {
     res.json({ data: household });
   });
 
+  const memberFields = { id: true, fullName: true, relationshipToHead: true, isActive: true } as const;
+
+  router.get("/:id/members", requireAccess, requireOwnership, async (_req, res) => {
+    const household = await db.household.findUnique({
+      where: { id: res.locals.householdId, wardId: { in: res.locals.wardIds } },
+      select: { residents: { select: memberFields } },
+    });
+    if (!household) return res.status(404).json(notFound);
+    res.json({ data: household.residents });
+  });
+
+  router.patch("/:id/members/:residentId", requireAccess, requireOwnership, express.json(), async (req, res) => {
+    const id = typeof req.params.residentId === "string" ? req.params.residentId.toLowerCase() : "";
+    const relationship = req.body?.relationshipToHead;
+    const details: Record<string, string> = {};
+    if (!uuid.test(id)) details.residentId = "Expected a valid resident UUID.";
+    if (typeof relationship !== "string" || !relationship.trim() || Object.keys(req.body).length !== 1) {
+      details.relationshipToHead = "Provide only relationshipToHead as a non-empty string.";
+    }
+    if (Object.keys(details).length) {
+      return res.status(400).json({ error: "VALIDATION_ERROR", details });
+    }
+
+    const member = await db.resident.update({
+      where: {
+        id,
+        householdId: res.locals.householdId,
+        household: { wardId: { in: res.locals.wardIds } },
+      },
+      data: { relationshipToHead: relationship.trim() },
+      select: memberFields,
+    });
+    res.json({ data: member });
+  });
+
   router.patch("/:id", requireAccess, requireOwnership, express.json(), async (req, res) => {
     const { headName, address, isActive } = req.body ?? {};
     const keys = Object.keys(req.body ?? {});
@@ -110,6 +145,9 @@ export function householdRouter(db: PrismaClient) {
   const handleError: ErrorRequestHandler = (err, req, res, _next) => {
     if (err instanceof Prisma.PrismaClientKnownRequestError) {
       if (req.method === "PATCH" && err.code === "P2025") {
+        if (err.meta?.modelName === "Resident") {
+          return res.status(404).json({ error: "NOT_FOUND", message: "Household member not found." });
+        }
         return res.status(404).json(notFound);
       }
       if (err.code === "P2025" || err.code === "P2003") {
