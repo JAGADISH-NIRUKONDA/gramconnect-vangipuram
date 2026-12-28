@@ -4,6 +4,10 @@ import {
   type ComplaintCategory,
 } from '../domain/complaint-category';
 import {
+  SequentialComplaintNumberGenerator,
+  type ComplaintNumberGenerator,
+} from '../domain/complaint-number';
+import {
   createComplaintEntity,
   type Complaint,
   type ComplaintPriority,
@@ -74,12 +78,17 @@ export function validateSubmitComplaintInput(
 }
 
 export class SubmitComplaintUseCase {
-  constructor(private readonly repository: ComplaintRepository) {}
+  constructor(
+    private readonly repository: ComplaintRepository,
+    private readonly numberGenerator: ComplaintNumberGenerator = new SequentialComplaintNumberGenerator(),
+  ) {}
 
   async execute(rawInput: Partial<SubmitComplaintInput>): Promise<Complaint> {
     const input = validateSubmitComplaintInput(rawInput);
+    const complaintNumber = await this.numberGenerator.next();
     const complaint = createComplaintEntity({
       id: randomUUID(),
+      complaintNumber,
       title: input.title,
       description: input.description,
       category: input.category,
