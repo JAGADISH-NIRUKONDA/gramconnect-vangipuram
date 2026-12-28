@@ -105,6 +105,46 @@ export function HouseholdPage() {
   );
 }
 
+function DashboardStatistics({ householdId }: { householdId: string }) {
+  const { session, logout } = useAuth();
+  const [count, setCount] = useState<number | null>();
+
+  useEffect(() => {
+    if (!session || !householdId) return;
+    const controller = new AbortController();
+    apiRequest<{ data: Member[] }>(`households/${encodeURIComponent(householdId)}/members`, {
+      headers: { Authorization: `Bearer ${session.token}` },
+      cache: 'no-store',
+      signal: controller.signal,
+    }).then(({ data }) => {
+      if (!controller.signal.aborted) setCount(Array.isArray(data) ? data.length : null);
+    }).catch(error => {
+      if (controller.signal.aborted) return;
+      if (error instanceof ApiError && error.status === 401) {
+        logout('Your session has expired. Please sign in again.');
+      } else {
+        setCount(null);
+      }
+    });
+    return () => controller.abort();
+  }, [householdId, session, logout]);
+
+  return (
+    <dl className="citizen-stats" aria-label="Dashboard summary">
+      <div className="citizen-panel">
+        <dt>Household members</dt>
+        <dd aria-live="polite">{count === undefined && householdId ? 'Loading…' : count ?? 'Unavailable'}</dd>
+      </div>
+      {['Submitted service requests', 'Pending complaints', 'Unread notifications'].map(label => (
+        <div key={label} className="citizen-panel">
+          <dt>{label}</dt>
+          <dd>Unavailable</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 export function Citizen() {
   const { fullName, householdId } = useOutletContext<CitizenProfile>();
   const { logout } = useAuth();
@@ -132,6 +172,7 @@ export function Citizen() {
             <h1>Welcome, {fullName}</h1>
           </div>
         </Card>
+        <DashboardStatistics key={`stats-${householdId}`} householdId={householdId} />
         <HouseholdCard key={householdId} id={householdId} />
         <section className="citizen-panel" id="services">
           <h2>Citizen services</h2>
@@ -140,7 +181,7 @@ export function Citizen() {
         </section>
         <section className="citizen-panel" id="notifications">
           <h2>Notifications</h2>
-          <p>No personal notifications to display.</p>
+          <p>Personal notifications are currently unavailable.</p>
         </section>
       </div>
     </div>
