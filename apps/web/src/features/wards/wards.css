@@ -1,0 +1,18 @@
+.ward-dashboard {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  align-items: start;
+  gap: 1.25rem;
+  overflow-wrap: anywhere;
+}
+.ward-dashboard aside { align-self: start; }
+.ward-dashboard aside nav { margin-bottom: 0; }
+.ward-dashboard .citizen-content > section { grid-column: 1 / -1; }
+.ward-summary { display: grid; gap: 1rem; scroll-margin-top: 1rem; }
+.ward-summary h2, .ward-summary h3 { margin: .4rem 0; }
+.ward-summary dl { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
+
+@media (max-width: 58rem) {
+  .ward-dashboard { grid-template-columns: minmax(0, 1fr); }
+  .ward-dashboard aside nav { display: flex; flex-wrap: wrap; }
+}
