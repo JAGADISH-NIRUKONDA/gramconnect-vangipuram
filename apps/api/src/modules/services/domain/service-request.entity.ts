@@ -1,3 +1,5 @@
+import type { ServiceCategory } from './service-category';
+
 export type ServiceRequestStatus =
   | 'SUBMITTED'
   | 'UNDER_REVIEW'
@@ -12,6 +14,7 @@ export interface ServiceRequest {
   id: string;
   requestNumber: string;
   citizenId: string;
+  category: ServiceCategory;
   title: string;
   description: string;
   wardNumber: number;
@@ -26,6 +29,7 @@ export interface CreateServiceRequestRecord {
   id: string;
   requestNumber: string;
   citizenId: string;
+  category?: ServiceCategory;
   title: string;
   description: string;
   wardNumber: number;
@@ -42,6 +46,7 @@ export function createServiceRequestEntity(
     id: input.id,
     requestNumber: input.requestNumber,
     citizenId: input.citizenId,
+    category: input.category ?? 'OTHER',
     title: input.title.trim(),
     description: input.description.trim(),
     wardNumber: input.wardNumber,
