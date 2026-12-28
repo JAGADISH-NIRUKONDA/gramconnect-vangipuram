@@ -162,6 +162,37 @@ const formatRoleDisplayName = (role: string) =>
     });
   });
   router.post("/citizens", express.json({ limit: "4kb" }), provisionCitizen(db));
+  router.get("/citizens/:id", async (req, res) => {
+    const id = req.params.id;
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      return sendError(res, 400, "Invalid citizen account ID");
+    }
+    const account = await db.citizenAccount.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        username: true,
+        isActive: true,
+        verifiedAt: true,
+        createdAt: true,
+        updatedAt: true,
+        resident: {
+          select: {
+            id: true,
+            fullName: true,
+            dateOfBirth: true,
+            gender: true,
+            householdId: true,
+            relationshipToHead: true,
+          },
+        },
+      },
+    });
+    if (!account) {
+      return sendError(res, 404, "Citizen account not found");
+    }
+    sendSuccess(res, 200, "Citizen account", account);
+  });
   router.patch("/citizens/:id/deactivate", async (req, res) => {
     const id = req.params.id;
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
