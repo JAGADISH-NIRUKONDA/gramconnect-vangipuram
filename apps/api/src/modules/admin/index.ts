@@ -121,6 +121,22 @@ const formatRoleDisplayName = (role: string) =>
     ]);
     sendSuccess(res, 200, "Citizen account deactivated", updated);
   });
+  router.patch("/citizens/:id/activate", async (req, res) => {
+    const id = req.params.id;
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      return sendError(res, 400, "Invalid citizen account ID");
+    }
+    const existing = await db.citizenAccount.findUnique({ where: { id }, select: { id: true } });
+    if (!existing) {
+      return sendError(res, 404, "Citizen account not found");
+    }
+    const updated = await db.citizenAccount.update({
+      where: { id },
+      data: { isActive: true },
+      select: { id: true, isActive: true },
+    });
+    sendSuccess(res, 200, "Citizen account activated", updated);
+  });
   router.get("/me", (req: AuthenticatedRequest, res) => {
     sendSuccess(res, 200, "Administrator profile", req.user);
   });
