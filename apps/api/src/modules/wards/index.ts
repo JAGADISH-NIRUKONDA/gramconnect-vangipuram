@@ -6,6 +6,14 @@ export type { Ward } from "@prisma/client";
 export function wardRouter(db: PrismaClient) {
   const router = express.Router();
 
+  router.get("/", async (_req, res) => {
+    const wards = await db.ward.findMany({
+      select: { id: true, wardNumber: true, name: true, isActive: true },
+      orderBy: { wardNumber: "asc" },
+    });
+    res.json({ data: wards });
+  });
+
   router.post("/", express.json(), async (req, res) => {
     const { wardNumber, name, description } = req.body ?? {};
     const details: Record<string, string> = {};
