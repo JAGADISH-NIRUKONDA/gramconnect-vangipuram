@@ -236,6 +236,35 @@ test("administrator bootstrap, login and session boundaries", async t => {
     assert.equal(emptyBody.data.pagination.totalPages, 0);
   });
 
+  await t.test("filters citizen accounts by status and search", async () => {
+    const token = await signIn();
+    assert.equal((await request(token, "/api/admin/citizens?status=pending")).status, 400);
+
+    const activeRes = await request(token, "/api/admin/citizens?status=ACTIVE&page=1&limit=10");
+    assert.equal(activeRes.status, 200);
+    const activeBody = await activeRes.json() as {
+      data: { items: Array<{ isActive: boolean }>; pagination: { total: number; page: number; limit: number } };
+    };
+    assert.ok(activeBody.data.items.every((item) => item.isActive === true));
+
+    const inactiveRes = await request(token, "/api/admin/citizens?status=inactive");
+    assert.equal(inactiveRes.status, 200);
+    const inactiveBody = await inactiveRes.json() as {
+      data: { items: Array<{ isActive: boolean }>; pagination: { total: number } };
+    };
+    assert.ok(inactiveBody.data.items.every((item) => item.isActive === false));
+
+    const combinedRes = await request(token, "/api/admin/citizens?status=active&search=test-activate&page=1&limit=5");
+    assert.equal(combinedRes.status, 200);
+    const combinedBody = await combinedRes.json() as {
+      data: { items: Array<{ username: string; isActive: boolean }>; pagination: { total: number } };
+    };
+    assert.equal(combinedBody.data.items.length, 1);
+    assert.equal(combinedBody.data.items[0].username, "test-activate");
+    assert.equal(combinedBody.data.items[0].isActive, true);
+    assert.equal(combinedBody.data.pagination.total, 1);
+  });
+
   await t.test("rejects expired sessions and disabled administrators", async () => {
     const token = await signIn();
     await db.adminSession.update({ where: { tokenHash: digest(token) }, data: { expiresAt: new Date(0) } });
