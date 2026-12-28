@@ -304,6 +304,28 @@ test("administrator bootstrap, login and session boundaries", async t => {
     assert.equal(descRes.status, 200);
   });
 
+  await t.test("returns citizen account detail for authenticated super admin", async () => {
+    const missingId = randomUUID();
+    assert.equal((await fetch(url + `/api/admin/citizens/${missingId}`)).status, 401);
+    const token = await signIn();
+    assert.equal((await request(token, "/api/admin/citizens/not-a-uuid")).status, 400);
+    assert.equal((await request(token, `/api/admin/citizens/${missingId}`)).status, 404);
+
+    const account = await db.citizenAccount.findUniqueOrThrow({ where: { username: "test-activate" } });
+    const res = await request(token, `/api/admin/citizens/${account.id}`);
+    assert.equal(res.status, 200);
+    const raw = await res.text();
+    assert.ok(!raw.includes("passwordHash") && !raw.includes("tokenHash"));
+    const body = JSON.parse(raw) as {
+      success: boolean;
+      data: { id: string; username: string; resident: { id: string; fullName: string; householdId: string } };
+    };
+    assert.equal(body.success, true);
+    assert.equal(body.data.id, account.id);
+    assert.equal(body.data.username, "test-activate");
+    assert.ok(body.data.resident.id && body.data.resident.fullName && body.data.resident.householdId);
+  });
+
   await t.test("rejects expired sessions and disabled administrators", async () => {
     const token = await signIn();
     await db.adminSession.update({ where: { tokenHash: digest(token) }, data: { expiresAt: new Date(0) } });
