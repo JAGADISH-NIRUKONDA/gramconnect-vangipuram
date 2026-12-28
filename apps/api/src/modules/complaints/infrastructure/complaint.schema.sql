@@ -12,6 +12,8 @@ CREATE TABLE IF NOT EXISTS complaints (
   ward_number SMALLINT NOT NULL CHECK (ward_number >= 1),
   location VARCHAR(255),
   citizen_id UUID NOT NULL,
+  assigned_staff_id UUID,
+  assigned_at TIMESTAMPTZ,
   status VARCHAR(24) NOT NULL DEFAULT 'OPEN'
     CHECK (status IN ('OPEN', 'ASSIGNED', 'IN_PROGRESS', 'ESCALATED', 'RESOLVED', 'CLOSED', 'REJECTED')),
   priority VARCHAR(16) NOT NULL DEFAULT 'MEDIUM'
@@ -25,6 +27,7 @@ CREATE INDEX IF NOT EXISTS idx_complaints_ward_status ON complaints (ward_number
 CREATE INDEX IF NOT EXISTS idx_complaints_created_at ON complaints (created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_complaints_category ON complaints (category);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_complaints_number ON complaints (complaint_number);
+CREATE INDEX IF NOT EXISTS idx_complaints_assigned_staff_id ON complaints (assigned_staff_id);
 
 -- PR085: Complaint photo attachments
 CREATE TABLE IF NOT EXISTS complaint_attachments (

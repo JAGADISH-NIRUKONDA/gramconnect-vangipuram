@@ -20,6 +20,8 @@ export interface Complaint {
   wardNumber: number;
   location?: string | null;
   citizenId: string;
+  assignedStaffId: string | null;
+  assignedAt: Date | null;
   status: ComplaintStatus;
   priority: ComplaintPriority;
   createdAt: Date;
@@ -35,6 +37,8 @@ export interface CreateComplaintRecord {
   wardNumber: number;
   location?: string | null;
   citizenId: string;
+  assignedStaffId?: string | null;
+  assignedAt?: Date | null;
   status?: ComplaintStatus;
   priority?: ComplaintPriority;
 }
@@ -52,6 +56,8 @@ export function createComplaintEntity(
     wardNumber: input.wardNumber,
     location: input.location?.trim() || null,
     citizenId: input.citizenId,
+    assignedStaffId: input.assignedStaffId ?? null,
+    assignedAt: input.assignedAt ?? null,
     status: input.status ?? 'OPEN',
     priority: input.priority ?? 'MEDIUM',
     createdAt: now,
