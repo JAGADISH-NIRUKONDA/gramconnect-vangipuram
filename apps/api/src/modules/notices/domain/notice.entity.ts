@@ -14,6 +14,8 @@ export interface Notice {
   id: string;
   title: string;
   body: string;
+  titleTe: string | null;
+  bodyTe: string | null;
   category: NoticeCategory;
   status: NoticeStatus;
   wardNumbers: number[]; // empty means all wards
@@ -28,6 +30,8 @@ export interface CreateNoticeRecord {
   id: string;
   title: string;
   body: string;
+  titleTe?: string | null;
+  bodyTe?: string | null;
   category?: NoticeCategory;
   status?: NoticeStatus;
   wardNumbers?: number[];
@@ -44,6 +48,8 @@ export function createNoticeEntity(
     id: input.id,
     title: input.title.trim(),
     body: input.body.trim(),
+    titleTe: input.titleTe?.trim() || null,
+    bodyTe: input.bodyTe?.trim() || null,
     category: input.category ?? 'GENERAL',
     status: input.status ?? 'DRAFT',
     wardNumbers: input.wardNumbers ? [...input.wardNumbers] : [],
