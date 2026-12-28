@@ -1,4 +1,6 @@
+import { randomUUID } from 'node:crypto';
 import type { Complaint } from '../domain/complaint.entity';
+import type { ComplaintHistoryRepository } from '../infrastructure/complaint-history.repository';
 import type { ComplaintRepository } from '../infrastructure/complaint.repository';
 import { NotFoundError } from './add-complaint-attachment.usecase';
 import { ValidationError } from './submit-complaint.usecase';
@@ -10,7 +12,10 @@ export interface AssignComplaintInput {
 }
 
 export class AssignComplaintUseCase {
-  constructor(private readonly repository: ComplaintRepository) {}
+  constructor(
+    private readonly repository: ComplaintRepository,
+    private readonly historyRepo?: ComplaintHistoryRepository,
+  ) {}
 
   async execute(input: Partial<AssignComplaintInput>): Promise<Complaint> {
     const errors: Record<string, string> = {};
@@ -37,6 +42,18 @@ export class AssignComplaintUseCase {
       updatedAt: now,
     };
 
-    return this.repository.update(updated);
+    const saved = await this.repository.update(updated);
+    if (this.historyRepo) {
+      await this.historyRepo.append({
+        id: randomUUID(),
+        complaintId: saved.id,
+        action: 'ASSIGNED',
+        actorId: input.assignedBy!.trim(),
+        fromValue: existing.assignedStaffId,
+        toValue: saved.assignedStaffId,
+        createdAt: now,
+      });
+    }
+    return saved;
   }
 }
