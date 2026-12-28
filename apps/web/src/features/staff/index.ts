@@ -6,3 +6,4 @@ export * from './pages/AssignedServiceRequestsPage';
 export * from './pages/FieldVisitReportsPage';
 export * from './pages/ComplaintResolutionPage';
 export * from './pages/StaffTaskHistoryPage';
+export * from './pages/StaffPerformanceOverviewPage';
