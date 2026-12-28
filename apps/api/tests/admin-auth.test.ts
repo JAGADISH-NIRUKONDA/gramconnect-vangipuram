@@ -209,6 +209,33 @@ test("administrator bootstrap, login and session boundaries", async t => {
     assert.deepEqual(body.data, { id: account.id, isActive: true });
   });
 
+  await t.test("searches citizen accounts by username and resident fullName", async () => {
+    const token = await signIn();
+    assert.equal((await request(token, `/api/admin/citizens?search=${"a".repeat(101)}`)).status, 400);
+
+    const byUsername = await request(token, "/api/admin/citizens?search=test-activate&page=1&limit=5");
+    assert.equal(byUsername.status, 200);
+    const userBody = await byUsername.json() as {
+      data: { items: Array<{ username: string }>; pagination: { total: number; page: number; limit: number } };
+    };
+    assert.equal(userBody.data.items.length, 1);
+    assert.equal(userBody.data.items[0].username, "test-activate");
+    assert.equal(userBody.data.pagination.total, 1);
+
+    const byName = await request(token, "/api/admin/citizens?search=Test%20Activate");
+    assert.equal(byName.status, 200);
+    const nameBody = await byName.json() as { data: { items: Array<{ username: string }>; pagination: { total: number } } };
+    assert.equal(nameBody.data.items.length, 1);
+    assert.equal(nameBody.data.pagination.total, 1);
+
+    const noMatch = await request(token, "/api/admin/citizens?search=nonexistent-citizen-xyz");
+    assert.equal(noMatch.status, 200);
+    const emptyBody = await noMatch.json() as { data: { items: unknown[]; pagination: { total: number; totalPages: number } } };
+    assert.equal(emptyBody.data.items.length, 0);
+    assert.equal(emptyBody.data.pagination.total, 0);
+    assert.equal(emptyBody.data.pagination.totalPages, 0);
+  });
+
   await t.test("rejects expired sessions and disabled administrators", async () => {
     const token = await signIn();
     await db.adminSession.update({ where: { tokenHash: digest(token) }, data: { expiresAt: new Date(0) } });
