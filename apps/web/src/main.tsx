@@ -7,6 +7,7 @@ import { PublicVisitor } from './features/public';
 import { PublicNotices } from './features/public/PublicNotices';
 import { PublicProjects } from './features/public/PublicProjects';
 import { Citizen } from './features/citizens';
+import { Profile } from './features/citizens/Profile';
 import { AuthProvider, ProtectedRoute } from './features/citizens/AuthContext';
 import { Login } from './features/citizens/Login';
 import { WardMember } from './features/wards';
@@ -24,6 +25,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="login" element={<Login />} />
             <Route element={<ProtectedRoute />}>
               <Route path="citizen" element={<Citizen />} />
+              <Route path="citizen/profile" element={<Profile />} />
             </Route>
             <Route path="ward-member" element={<WardMember />} />
             <Route path="*" element={<DashboardPlaceholder title="Page not found" />} />
