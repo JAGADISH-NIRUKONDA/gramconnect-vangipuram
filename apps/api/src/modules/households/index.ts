@@ -39,6 +39,29 @@ export function householdRouter(db: PrismaClient) {
     res.json({ data });
   });
 
+  router.get("/statistics", requireAccess, filterByWard, async (_req, res) => {
+    const scope = { in: res.locals.wardIds };
+    const [wards, activeHouseholds] = await db.$transaction([
+      db.ward.findMany({
+        where: { id: scope },
+        select: { id: true, _count: { select: { households: true } } },
+        orderBy: { wardNumber: "asc" },
+      }),
+      db.household.count({ where: { wardId: scope, isActive: true } }),
+    ]);
+
+    const byWard = wards.map(({ id, _count }) => ({ wardId: id, count: _count.households }));
+    const totalHouseholds = byWard.reduce((total, ward) => total + ward.count, 0);
+    res.json({
+      data: {
+        totalHouseholds,
+        activeHouseholds,
+        inactiveHouseholds: totalHouseholds - activeHouseholds,
+        byWard,
+      },
+    });
+  });
+
   router.get("/:id", requireAccess, requireOwnership, async (_req, res) => {
     const household = await db.household.findUnique({
       where: { id: res.locals.householdId, wardId: { in: res.locals.wardIds } },
