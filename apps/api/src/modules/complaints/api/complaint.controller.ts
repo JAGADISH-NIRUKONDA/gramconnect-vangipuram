@@ -1,3 +1,7 @@
+import {
+  UpdateComplaintPriorityUseCase,
+  type UpdateComplaintPriorityInput,
+} from '../application/update-complaint-priority.usecase';
 import { GetComplaintHistoryUseCase } from '../application/get-complaint-history.usecase';
 import {
   UpdateComplaintStatusUseCase,
@@ -41,6 +45,7 @@ export class ComplaintController {
     private readonly assignComplaint?: AssignComplaintUseCase,
     private readonly updateComplaintStatus?: UpdateComplaintStatusUseCase,
     private readonly getComplaintHistory?: GetComplaintHistoryUseCase,
+    private readonly updateComplaintPriority?: UpdateComplaintPriorityUseCase,
   ) {}
 
   /** GET /api/v1/complaints/categories */
@@ -76,6 +81,37 @@ export class ComplaintController {
           status: 400,
           body: { error: 'VALIDATION_ERROR', details: err.details },
         };
+      }
+      return { status: 500, body: { error: 'INTERNAL_SERVER_ERROR' } };
+    }
+  }
+
+  /** PATCH /api/v1/complaints/:id/priority */
+  async updatePriority(req: {
+    params: { id: string };
+    body: Partial<UpdateComplaintPriorityInput>;
+    authUserId?: string;
+  }): Promise<HttpResponse> {
+    if (!this.updateComplaintPriority) {
+      return { status: 501, body: { error: 'NOT_IMPLEMENTED' } };
+    }
+    try {
+      const updated = await this.updateComplaintPriority.execute({
+        complaintId: req.params.id,
+        priority: req.body?.priority,
+        reason: req.body?.reason,
+        updatedBy: req.authUserId ?? req.body?.updatedBy,
+      });
+      return { status: 200, body: { data: updated } };
+    } catch (err) {
+      if (err instanceof ValidationError) {
+        return {
+          status: 400,
+          body: { error: 'VALIDATION_ERROR', details: err.details },
+        };
+      }
+      if (err instanceof NotFoundError) {
+        return { status: 404, body: { error: 'NOT_FOUND', message: err.message } };
       }
       return { status: 500, body: { error: 'INTERNAL_SERVER_ERROR' } };
     }
