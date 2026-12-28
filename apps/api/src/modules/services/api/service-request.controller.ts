@@ -1,9 +1,14 @@
 import {
+  ReviewServiceRequestUseCase,
+  type ReviewServiceRequestInput,
+} from '../application/review-service-request.usecase';
+import {
   ListServiceRequestsUseCase,
   type ListServiceRequestsQuery,
 } from '../application/list-service-requests.usecase';
 import { listServiceCategories } from '../domain/service-category';
 import {
+  ServiceNotFoundError,
   ServiceValidationError,
   SubmitServiceRequestUseCase,
   type SubmitServiceRequestInput,
@@ -18,11 +23,42 @@ export class ServiceRequestController {
   constructor(
     private readonly submitUseCase: SubmitServiceRequestUseCase,
     private readonly listUseCase?: ListServiceRequestsUseCase,
+    private readonly reviewUseCase?: ReviewServiceRequestUseCase,
   ) {}
 
   /** GET /api/v1/services/categories */
   async listCategories(): Promise<ServiceHttpResponse> {
     return { status: 200, body: { data: listServiceCategories() } };
+  }
+
+  /** POST /api/v1/services/:id/review */
+  async review(req: {
+    params: { id: string };
+    body: Partial<ReviewServiceRequestInput>;
+    authUserId?: string;
+  }): Promise<ServiceHttpResponse> {
+    if (!this.reviewUseCase) {
+      return { status: 501, body: { error: 'NOT_IMPLEMENTED' } };
+    }
+    try {
+      const updated = await this.reviewUseCase.execute({
+        ...req.body,
+        requestId: req.params.id,
+        reviewerId: req.authUserId ?? req.body?.reviewerId,
+      });
+      return { status: 200, body: { data: updated } };
+    } catch (err) {
+      if (err instanceof ServiceValidationError) {
+        return {
+          status: 400,
+          body: { error: 'VALIDATION_ERROR', details: err.details },
+        };
+      }
+      if (err instanceof ServiceNotFoundError) {
+        return { status: 404, body: { error: 'NOT_FOUND', message: err.message } };
+      }
+      return { status: 500, body: { error: 'INTERNAL_SERVER_ERROR' } };
+    }
   }
 
   /** GET /api/v1/services */
