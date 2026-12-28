@@ -49,10 +49,10 @@
 .visitor-grid p { margin: 0; color: #405961; line-height: 1.6; }
 .visitor-grid a { display: inline-block; margin-top: 1rem; font-weight: 600; }
 
-.notices .intro h1 { font-size: clamp(1.6rem, 4vw, 3.25rem); overflow-wrap: anywhere; }
-.notices .visitor-links { justify-content: space-between; }
-.notices label { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
-.notices select {
+:is(.notices, .projects) .intro h1 { font-size: clamp(1.6rem, 4vw, 3.25rem); overflow-wrap: anywhere; }
+:is(.notices, .projects) .visitor-links { justify-content: space-between; }
+:is(.notices, .projects) label { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+:is(.notices, .projects) select {
   font: inherit;
   color: inherit;
   background: white;
@@ -60,8 +60,9 @@
   border: 1px solid var(--green);
   border-radius: .5rem;
 }
-.notices .visitor-grid { margin-top: 1rem; overflow-wrap: anywhere; }
-.notices article h2 { margin: .5rem 0; font-size: 1.25rem; }
+:is(.notices, .projects) .visitor-grid { margin-top: 1rem; overflow-wrap: anywhere; }
+:is(.notices, .projects) article h2 { margin: .5rem 0; font-size: 1.25rem; }
+.projects progress { display: block; width: 100%; margin: 1rem 0 .4rem; accent-color: var(--green); }
 .notices time { display: block; margin-bottom: 1rem; font-size: .9rem; }
 .notices article p { white-space: pre-line; }
 
