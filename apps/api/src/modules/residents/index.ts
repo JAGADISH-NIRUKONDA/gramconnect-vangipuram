@@ -4,6 +4,12 @@ import { filterByWard, requireAccess, requireOwnership, requireWardOrOwnership, 
 
 export type { Resident } from "@prisma/client";
 
+function positiveInteger(value: unknown, fallback: number) {
+  if (value === undefined) return fallback;
+  if (typeof value !== "string" || !/^[1-9]\d*$/.test(value)) return NaN;
+  return Number.isSafeInteger(Number(value)) ? Number(value) : NaN;
+}
+
 export function residentRouter(db: PrismaClient) {
   const router = express.Router();
 
@@ -25,6 +31,11 @@ export function residentRouter(db: PrismaClient) {
     const term = typeof search === "string" ? search.trim().toLowerCase() : "";
     const id = typeof householdId === "string" ? householdId.toLowerCase() : undefined;
     const details: Record<string, string> = {};
+    const page = positiveInteger(req.query.page, 1);
+    const limit = Math.min(positiveInteger(req.query.limit, 20), 100);
+    const skip = (page - 1) * limit;
+    if (!page || (limit && !Number.isSafeInteger(skip))) details.page = "Expected a valid positive page number.";
+    if (!limit) details.limit = "Expected a positive integer.";
     if (search !== undefined && (!term || term.length > 100 || term.includes("\0"))) {
       details.search = "Provide one search term of 1 to 100 characters.";
     }
@@ -38,17 +49,32 @@ export function residentRouter(db: PrismaClient) {
       return res.status(400).json({ error: "VALIDATION_ERROR", details });
     }
 
-    const residents = await db.resident.findMany({
-      where: {
-        household: { wardId: { in: res.locals.wardIds } },
-        householdId: id,
-        isActive: isActive === undefined ? undefined : isActive === "true",
-      },
-      select: profile,
+    const where: Prisma.ResidentWhereInput = {
+      household: { wardId: { in: res.locals.wardIds } },
+      householdId: id,
+      isActive: isActive === undefined ? undefined : isActive === "true",
+    };
+    const { data, total } = await db.$transaction(async tx => {
+      if (term) {
+        // SQLite LIKE only folds ASCII case and treats % and _ as wildcards.
+        if (/[^\x20-\x7e]|[%_]/.test(term)) {
+          const names = await tx.resident.findMany({ where, select: { fullName: true } });
+          where.fullName = { in: names.map(r => r.fullName).filter(name => name.toLowerCase().includes(term)) };
+        } else {
+          where.fullName = { contains: term };
+        }
+      }
+      const total = await tx.resident.count({ where });
+      const data = await tx.resident.findMany({
+        where,
+        select: profile,
+        orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+        skip,
+        take: limit,
+      });
+      return { data, total };
     });
-    // SQLite LIKE only folds ASCII case, so match Unicode names after ward filtering.
-    const data = term ? residents.filter(r => r.fullName.toLowerCase().includes(term)) : residents;
-    res.json({ data });
+    res.json({ data, total, page, limit, totalPages: Math.max(1, Math.ceil(total / limit)) });
   });
 
   router.get("/:id", requireWardOrOwnership, async (req, res) => {
