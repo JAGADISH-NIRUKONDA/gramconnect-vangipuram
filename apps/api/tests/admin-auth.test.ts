@@ -127,6 +127,30 @@ test("administrator bootstrap, login and session boundaries", async t => {
     assert.ok(body.data.every((s) => s.createdAt && s.expiresAt && (s.status === "active" || s.status === "expired")));
   });
 
+  await t.test("lists citizen accounts with pagination for authenticated super admin", async () => {
+    assert.equal((await fetch(url + "/api/admin/citizens")).status, 401);
+    const token = await signIn();
+    assert.equal((await request(token, "/api/admin/citizens?page=0")).status, 400);
+    assert.equal((await request(token, "/api/admin/citizens?limit=abc")).status, 400);
+    const res = await request(token, "/api/admin/citizens?page=1&limit=10");
+    assert.equal(res.status, 200);
+    const raw = await res.text();
+    assert.ok(!raw.includes("passwordHash") && !raw.includes("tokenHash"));
+    const body = JSON.parse(raw) as {
+      success: boolean;
+      data: {
+        items: unknown[];
+        pagination: { total: number; page: number; limit: number; totalPages: number };
+      };
+    };
+    assert.equal(body.success, true);
+    assert.ok(Array.isArray(body.data.items));
+    assert.equal(body.data.pagination.page, 1);
+    assert.equal(body.data.pagination.limit, 10);
+    assert.equal(typeof body.data.pagination.total, "number");
+    assert.equal(typeof body.data.pagination.totalPages, "number");
+  });
+
   await t.test("rejects expired sessions and disabled administrators", async () => {
     const token = await signIn();
     await db.adminSession.update({ where: { tokenHash: digest(token) }, data: { expiresAt: new Date(0) } });
