@@ -20,12 +20,35 @@ export function residentRouter(db: PrismaClient) {
     },
   } as const;
 
-  router.get("/", requireAccess, filterByWard, async (_req, res) => {
+  router.get("/", requireAccess, filterByWard, async (req, res) => {
+    const { search, householdId, isActive } = req.query;
+    const term = typeof search === "string" ? search.trim().toLowerCase() : "";
+    const id = typeof householdId === "string" ? householdId.toLowerCase() : undefined;
+    const details: Record<string, string> = {};
+    if (search !== undefined && (!term || term.length > 100 || term.includes("\0"))) {
+      details.search = "Provide one search term of 1 to 100 characters.";
+    }
+    if (householdId !== undefined && (!id || !uuid.test(id))) {
+      details.householdId = "Expected a single valid household UUID.";
+    }
+    if (isActive !== undefined && isActive !== "true" && isActive !== "false") {
+      details.isActive = "Expected true or false.";
+    }
+    if (Object.keys(details).length) {
+      return res.status(400).json({ error: "VALIDATION_ERROR", details });
+    }
+
     const residents = await db.resident.findMany({
-      where: { household: { wardId: { in: res.locals.wardIds } } },
+      where: {
+        household: { wardId: { in: res.locals.wardIds } },
+        householdId: id,
+        isActive: isActive === undefined ? undefined : isActive === "true",
+      },
       select: profile,
     });
-    res.json({ data: residents });
+    // SQLite LIKE only folds ASCII case, so match Unicode names after ward filtering.
+    const data = term ? residents.filter(r => r.fullName.toLowerCase().includes(term)) : residents;
+    res.json({ data });
   });
 
   router.get("/:id", requireWardOrOwnership, async (req, res) => {
