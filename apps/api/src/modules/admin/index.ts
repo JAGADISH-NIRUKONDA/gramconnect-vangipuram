@@ -96,8 +96,24 @@ const formatRoleDisplayName = (role: string) =>
     if (normalizedStatus !== undefined && normalizedStatus !== "active" && normalizedStatus !== "inactive") {
       return sendError(res, 400, "Invalid status parameter");
     }
+    const rawVerificationStatus = req.query.verificationStatus;
+    if (rawVerificationStatus !== undefined && typeof rawVerificationStatus !== "string") {
+      return sendError(res, 400, "Invalid verificationStatus parameter");
+    }
+    const normalizedVerification =
+      typeof rawVerificationStatus === "string" ? rawVerificationStatus.trim().toLowerCase() : undefined;
+    if (
+      normalizedVerification !== undefined &&
+      normalizedVerification !== "verified" &&
+      normalizedVerification !== "pending"
+    ) {
+      return sendError(res, 400, "Invalid verificationStatus parameter");
+    }
     const where = {
       ...(normalizedStatus !== undefined ? { isActive: normalizedStatus === "active" } : {}),
+      ...(normalizedVerification !== undefined
+        ? { verifiedAt: normalizedVerification === "verified" ? { not: null } : null }
+        : {}),
       ...(search
         ? {
             OR: [

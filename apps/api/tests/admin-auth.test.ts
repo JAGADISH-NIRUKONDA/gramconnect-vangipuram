@@ -265,6 +265,29 @@ test("administrator bootstrap, login and session boundaries", async t => {
     assert.equal(combinedBody.data.pagination.total, 1);
   });
 
+  await t.test("filters citizen accounts by verificationStatus and combined filters", async () => {
+    const token = await signIn();
+    assert.equal((await request(token, "/api/admin/citizens?verificationStatus=unknown")).status, 400);
+    assert.equal((await request(token, "/api/admin/citizens?verificationStatus=verified&verificationStatus=pending")).status, 400);
+
+    const verifiedRes = await request(token, "/api/admin/citizens?verificationStatus=VERIFIED&page=1&limit=10");
+    assert.equal(verifiedRes.status, 200);
+    const verifiedBody = await verifiedRes.json() as {
+      data: { items: Array<{ verifiedAt: string | null }>; pagination: { total: number; page: number; limit: number } };
+    };
+    assert.ok(verifiedBody.data.items.every((item) => item.verifiedAt !== null));
+
+    const pendingRes = await request(token, "/api/admin/citizens?verificationStatus=pending&status=active&search=test-activate&page=1&limit=5");
+    assert.equal(pendingRes.status, 200);
+    const pendingBody = await pendingRes.json() as {
+      data: { items: Array<{ username: string; verifiedAt: string | null }>; pagination: { total: number } };
+    };
+    assert.equal(pendingBody.data.items.length, 1);
+    assert.equal(pendingBody.data.items[0].username, "test-activate");
+    assert.equal(pendingBody.data.items[0].verifiedAt, null);
+    assert.equal(pendingBody.data.pagination.total, 1);
+  });
+
   await t.test("rejects expired sessions and disabled administrators", async () => {
     const token = await signIn();
     await db.adminSession.update({ where: { tokenHash: digest(token) }, data: { expiresAt: new Date(0) } });
