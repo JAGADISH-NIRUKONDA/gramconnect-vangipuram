@@ -1,8 +1,10 @@
+import { randomUUID } from 'node:crypto';
 import type {
   ServiceRequest,
   ServiceRequestStatus,
 } from '../domain/service-request.entity';
 import type { ServiceRequestRepository } from '../infrastructure/service-request.repository';
+import type { ServiceStatusHistoryRepository } from '../infrastructure/service-status-history.repository';
 import {
   ServiceNotFoundError,
   ServiceValidationError,
@@ -38,7 +40,10 @@ export interface ReviewServiceRequestInput {
 }
 
 export class ReviewServiceRequestUseCase {
-  constructor(private readonly repository: ServiceRequestRepository) {}
+  constructor(
+    private readonly repository: ServiceRequestRepository,
+    private readonly historyRepo?: ServiceStatusHistoryRepository,
+  ) {}
 
   async execute(input: Partial<ReviewServiceRequestInput>): Promise<ServiceRequest> {
     const errors: Record<string, string> = {};
@@ -62,12 +67,27 @@ export class ReviewServiceRequestUseCase {
       });
     }
 
-    return this.repository.update({
+    const now = new Date();
+    const saved = await this.repository.update({
       ...existing,
       status: rule.to,
       reviewerNote: input.note?.trim() || existing.reviewerNote,
       assignedStaffId: input.assignToStaffId?.trim() || existing.assignedStaffId,
-      updatedAt: new Date(),
+      updatedAt: now,
     });
+
+    if (this.historyRepo) {
+      await this.historyRepo.append({
+        id: randomUUID(),
+        serviceRequestId: saved.id,
+        fromStatus: existing.status,
+        toStatus: saved.status,
+        actorId: input.reviewerId!.trim(),
+        note: input.note?.trim() || null,
+        createdAt: now,
+      });
+    }
+
+    return saved;
   }
 }

@@ -7,3 +7,4 @@ export * from './infrastructure/meeting-attendance.repository.ts';
 export * from './application/attendance-summary.usecase.ts';
 export * from './api/meeting-attendance.controller.ts';
 export * from './application/search-meetings.ts';
+export * from './domain/meeting-status-badge.ts';
