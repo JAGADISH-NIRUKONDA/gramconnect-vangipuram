@@ -49,6 +49,22 @@
 .visitor-grid p { margin: 0; color: #405961; line-height: 1.6; }
 .visitor-grid a { display: inline-block; margin-top: 1rem; font-weight: 600; }
 
+.notices .intro h1 { font-size: clamp(1.6rem, 4vw, 3.25rem); overflow-wrap: anywhere; }
+.notices .visitor-links { justify-content: space-between; }
+.notices label { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.notices select {
+  font: inherit;
+  color: inherit;
+  background: white;
+  padding: .7rem;
+  border: 1px solid var(--green);
+  border-radius: .5rem;
+}
+.notices .visitor-grid { margin-top: 1rem; overflow-wrap: anywhere; }
+.notices article h2 { margin: .5rem 0; font-size: 1.25rem; }
+.notices time { display: block; margin-bottom: 1rem; font-size: .9rem; }
+.notices article p { white-space: pre-line; }
+
 @media (max-width: 46rem) {
   .visitor .card { padding-block: 1.5rem 45vw; }
   .visitor h1 { overflow-wrap: anywhere; }
