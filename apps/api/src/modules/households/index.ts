@@ -1,13 +1,15 @@
 import { createHash } from "node:crypto";
-import express, { type ErrorRequestHandler } from "express";
+import express, { type ErrorRequestHandler, type RequestHandler } from "express";
 import { Prisma, type PrismaClient } from "@prisma/client";
 
 export type { Household } from "@prisma/client";
 
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
 export function householdRouter(db: PrismaClient) {
   const router = express.Router();
 
-  router.get("/", async (req, res) => {
+  const requireReadAccess: RequestHandler = (req, res, next) => {
     const access = JSON.parse(process.env.HOUSEHOLD_READ_ACCESS || "{}");
     const token = req.get("Authorization")?.match(/^Bearer +([^\s]+)$/i)?.[1];
     const digest = token && createHash("sha256").update(token).digest("hex");
@@ -20,8 +22,15 @@ export function householdRouter(db: PrismaClient) {
       return res.status(403).json({ error: "FORBIDDEN" });
     }
 
+    res.locals.digest = digest;
+    res.locals.wardIds = wardIds;
+    res.set("Cache-Control", "no-store");
+    next();
+  };
+
+  router.get("/", requireReadAccess, async (_req, res) => {
     const households = await db.household.findMany({
-      where: { wardId: { in: wardIds } },
+      where: { wardId: { in: res.locals.wardIds } },
       select: {
         id: true,
         householdNumber: true,
@@ -29,7 +38,31 @@ export function householdRouter(db: PrismaClient) {
         isActive: true,
       },
     });
-    res.set("Cache-Control", "no-store").json({ data: households });
+    res.json({ data: households });
+  });
+
+  router.get("/:id", requireReadAccess, async (req, res) => {
+    const id = typeof req.params.id === "string" ? req.params.id.toLowerCase() : "";
+    if (!uuid.test(id)) {
+      return res.status(400).json({
+        error: "VALIDATION_ERROR",
+        details: { id: "Expected a valid household UUID." },
+      });
+    }
+
+    const owners = JSON.parse(process.env.HOUSEHOLD_OWNERSHIP || "{}");
+    const ownedIds: unknown = owners[res.locals.digest];
+    const notFound = { error: "NOT_FOUND", message: "Household not found." };
+    if (!Array.isArray(ownedIds) || !ownedIds.includes(id)) {
+      return res.status(404).json(notFound);
+    }
+
+    const household = await db.household.findUnique({
+      where: { id, wardId: { in: res.locals.wardIds } },
+      include: { ward: { select: { id: true, wardNumber: true, name: true } } },
+    });
+    if (!household) return res.status(404).json(notFound);
+    res.json({ data: household });
   });
 
   router.post("/", express.json(), async (req, res) => {
@@ -46,7 +79,7 @@ export function householdRouter(db: PrismaClient) {
 
     const { householdNumber, headName, address, wardId } = req.body;
     const id = wardId.trim().toLowerCase();
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id)) {
+    if (!uuid.test(id)) {
       return res.status(400).json({
         error: "VALIDATION_ERROR",
         details: { wardId: "Expected a valid ward UUID." },
