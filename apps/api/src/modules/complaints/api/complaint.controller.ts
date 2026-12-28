@@ -1,4 +1,9 @@
 import {
+  AddComplaintCommentUseCase,
+  ListComplaintCommentsUseCase,
+  type AddComplaintCommentInput,
+} from '../application/complaint-comments.usecase';
+import {
   UpdateComplaintPriorityUseCase,
   type UpdateComplaintPriorityInput,
 } from '../application/update-complaint-priority.usecase';
@@ -46,6 +51,8 @@ export class ComplaintController {
     private readonly updateComplaintStatus?: UpdateComplaintStatusUseCase,
     private readonly getComplaintHistory?: GetComplaintHistoryUseCase,
     private readonly updateComplaintPriority?: UpdateComplaintPriorityUseCase,
+    private readonly addComplaintComment?: AddComplaintCommentUseCase,
+    private readonly listComplaintComments?: ListComplaintCommentsUseCase,
   ) {}
 
   /** GET /api/v1/complaints/categories */
@@ -81,6 +88,60 @@ export class ComplaintController {
           status: 400,
           body: { error: 'VALIDATION_ERROR', details: err.details },
         };
+      }
+      return { status: 500, body: { error: 'INTERNAL_SERVER_ERROR' } };
+    }
+  }
+
+  /** POST /api/v1/complaints/:id/comments */
+  async addComment(req: {
+    params: { id: string };
+    body: Partial<AddComplaintCommentInput>;
+    authUserId?: string;
+    authUserRole?: AddComplaintCommentInput['authorRole'];
+  }): Promise<HttpResponse> {
+    if (!this.addComplaintComment) {
+      return { status: 501, body: { error: 'NOT_IMPLEMENTED' } };
+    }
+    try {
+      const comment = await this.addComplaintComment.execute({
+        ...req.body,
+        complaintId: req.params.id,
+        authorId: req.authUserId ?? req.body?.authorId,
+        authorRole: req.authUserRole ?? req.body?.authorRole,
+      });
+      return { status: 201, body: { data: comment } };
+    } catch (err) {
+      if (err instanceof ValidationError) {
+        return {
+          status: 400,
+          body: { error: 'VALIDATION_ERROR', details: err.details },
+        };
+      }
+      if (err instanceof NotFoundError) {
+        return { status: 404, body: { error: 'NOT_FOUND', message: err.message } };
+      }
+      return { status: 500, body: { error: 'INTERNAL_SERVER_ERROR' } };
+    }
+  }
+
+  /** GET /api/v1/complaints/:id/comments */
+  async listComments(req: {
+    params: { id: string };
+    includeInternal?: boolean;
+  }): Promise<HttpResponse> {
+    if (!this.listComplaintComments) {
+      return { status: 501, body: { error: 'NOT_IMPLEMENTED' } };
+    }
+    try {
+      const comments = await this.listComplaintComments.execute(
+        req.params.id,
+        Boolean(req.includeInternal),
+      );
+      return { status: 200, body: { data: comments } };
+    } catch (err) {
+      if (err instanceof NotFoundError) {
+        return { status: 404, body: { error: 'NOT_FOUND', message: err.message } };
       }
       return { status: 500, body: { error: 'INTERNAL_SERVER_ERROR' } };
     }
