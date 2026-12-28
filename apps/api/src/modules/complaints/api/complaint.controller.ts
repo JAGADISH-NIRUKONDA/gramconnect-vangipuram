@@ -1,3 +1,8 @@
+import {
+  AddComplaintAttachmentUseCase,
+  NotFoundError,
+  type AddComplaintAttachmentInput,
+} from '../application/add-complaint-attachment.usecase';
 import { listComplaintCategories } from '../domain/complaint-category';
 import {
   SubmitComplaintUseCase,
@@ -16,7 +21,10 @@ export interface SubmitComplaintRequest {
 }
 
 export class ComplaintController {
-  constructor(private readonly submitComplaint: SubmitComplaintUseCase) {}
+  constructor(
+    private readonly submitComplaint: SubmitComplaintUseCase,
+    private readonly addComplaintAttachment?: AddComplaintAttachmentUseCase,
+  ) {}
 
   /** GET /api/v1/complaints/categories */
   async listCategories(): Promise<HttpResponse> {
@@ -38,6 +46,36 @@ export class ComplaintController {
           status: 400,
           body: { error: 'VALIDATION_ERROR', details: err.details },
         };
+      }
+      return { status: 500, body: { error: 'INTERNAL_SERVER_ERROR' } };
+    }
+  }
+
+  /** POST /api/v1/complaints/:id/attachments */
+  async addAttachment(req: {
+    params: { id: string };
+    body: Partial<AddComplaintAttachmentInput>;
+    authUserId?: string;
+  }): Promise<HttpResponse> {
+    if (!this.addComplaintAttachment) {
+      return { status: 501, body: { error: 'NOT_IMPLEMENTED' } };
+    }
+    try {
+      const attachment = await this.addComplaintAttachment.execute({
+        ...req.body,
+        complaintId: req.params.id,
+        uploadedBy: req.authUserId ?? req.body?.uploadedBy,
+      });
+      return { status: 201, body: { data: attachment } };
+    } catch (err) {
+      if (err instanceof ValidationError) {
+        return {
+          status: 400,
+          body: { error: 'VALIDATION_ERROR', details: err.details },
+        };
+      }
+      if (err instanceof NotFoundError) {
+        return { status: 404, body: { error: 'NOT_FOUND', message: err.message } };
       }
       return { status: 500, body: { error: 'INTERNAL_SERVER_ERROR' } };
     }
