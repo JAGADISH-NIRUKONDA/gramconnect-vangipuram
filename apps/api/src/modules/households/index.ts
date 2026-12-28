@@ -1,33 +1,11 @@
-import { createHash } from "node:crypto";
-import express, { type ErrorRequestHandler, type RequestHandler } from "express";
+import express, { type ErrorRequestHandler } from "express";
+import { requireAccess, requireOwnership, notFound, uuid } from "./access.ts";
 import { Prisma, type PrismaClient } from "@prisma/client";
 
 export type { Household } from "@prisma/client";
 
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-
 export function householdRouter(db: PrismaClient) {
   const router = express.Router();
-
-  const requireAccess: RequestHandler = (req, res, next) => {
-    const grants = req.method === "PATCH" ? process.env.HOUSEHOLD_WRITE_ACCESS : process.env.HOUSEHOLD_READ_ACCESS;
-    const access = JSON.parse(grants || "{}");
-    const token = req.get("Authorization")?.match(/^Bearer +([^\s]+)$/i)?.[1];
-    const digest = token && createHash("sha256").update(token).digest("hex");
-    if (!digest || !Object.hasOwn(access, digest)) {
-      return res.set("WWW-Authenticate", "Bearer").status(401).json({ error: "UNAUTHORIZED" });
-    }
-
-    const wardIds: unknown = access[digest];
-    if (!Array.isArray(wardIds) || !wardIds.length || !wardIds.every(id => typeof id === "string")) {
-      return res.status(403).json({ error: "FORBIDDEN" });
-    }
-
-    res.locals.digest = digest;
-    res.locals.wardIds = wardIds;
-    res.set("Cache-Control", "no-store");
-    next();
-  };
 
   router.get("/", requireAccess, async (req, res) => {
     const { search } = req.query;
@@ -60,26 +38,6 @@ export function householdRouter(db: PrismaClient) {
       .map(({ headName, address, ...summary }) => summary);
     res.json({ data });
   });
-
-  const notFound = { error: "NOT_FOUND", message: "Household not found." };
-  const requireOwnership: RequestHandler = (req, res, next) => {
-    const id = typeof req.params.id === "string" ? req.params.id.toLowerCase() : "";
-    if (!uuid.test(id)) {
-      return res.status(400).json({
-        error: "VALIDATION_ERROR",
-        details: { id: "Expected a valid household UUID." },
-      });
-    }
-
-    const owners = JSON.parse(process.env.HOUSEHOLD_OWNERSHIP || "{}");
-    const ownedIds: unknown = owners[res.locals.digest];
-    if (!Array.isArray(ownedIds) || !ownedIds.includes(id)) {
-      return res.status(404).json(notFound);
-    }
-
-    res.locals.householdId = id;
-    next();
-  };
 
   router.get("/:id", requireAccess, requireOwnership, async (_req, res) => {
     const household = await db.household.findUnique({

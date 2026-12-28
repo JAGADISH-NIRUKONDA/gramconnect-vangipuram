@@ -1,6 +1,7 @@
 import express from "express";
 import { PrismaClient } from "@prisma/client";
 import { householdRouter } from "./modules/households/index.ts";
+import { residentRouter } from "./modules/residents/index.ts";
 import { wardRouter } from "./modules/wards/index.ts";
 
 const app = express();
@@ -9,6 +10,7 @@ const port = Number(process.env.PORT ?? 3000);
 
 app.use("/api/wards", wardRouter(db));
 app.use("/api/households", householdRouter(db));
+app.use("/api/residents", residentRouter(db));
 
 app.get("/health", async (_req, res) => {
   try {
