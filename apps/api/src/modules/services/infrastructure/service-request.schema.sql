@@ -46,3 +46,17 @@ CREATE TABLE IF NOT EXISTS service_info_requests (
 
 CREATE INDEX IF NOT EXISTS idx_service_info_requests_service_id
   ON service_info_requests (service_request_id, created_at ASC);
+
+-- PR102: Service request status history
+CREATE TABLE IF NOT EXISTS service_request_status_history (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  service_request_id UUID NOT NULL REFERENCES service_requests(id) ON DELETE CASCADE,
+  from_status VARCHAR(24),
+  to_status VARCHAR(24) NOT NULL,
+  actor_id UUID NOT NULL,
+  note TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_service_status_history_request_id
+  ON service_request_status_history (service_request_id, created_at ASC);
