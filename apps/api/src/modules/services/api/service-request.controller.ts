@@ -1,3 +1,7 @@
+import {
+  ListServiceRequestsUseCase,
+  type ListServiceRequestsQuery,
+} from '../application/list-service-requests.usecase';
 import { listServiceCategories } from '../domain/service-category';
 import {
   ServiceValidationError,
@@ -11,11 +15,27 @@ export interface ServiceHttpResponse<T = unknown> {
 }
 
 export class ServiceRequestController {
-  constructor(private readonly submitUseCase: SubmitServiceRequestUseCase) {}
+  constructor(
+    private readonly submitUseCase: SubmitServiceRequestUseCase,
+    private readonly listUseCase?: ListServiceRequestsUseCase,
+  ) {}
 
   /** GET /api/v1/services/categories */
   async listCategories(): Promise<ServiceHttpResponse> {
     return { status: 200, body: { data: listServiceCategories() } };
+  }
+
+  /** GET /api/v1/services */
+  async list(req: { query?: ListServiceRequestsQuery } = {}): Promise<ServiceHttpResponse> {
+    if (!this.listUseCase) {
+      return { status: 501, body: { error: 'NOT_IMPLEMENTED' } };
+    }
+    try {
+      const result = await this.listUseCase.execute(req.query ?? {});
+      return { status: 200, body: { data: result } };
+    } catch {
+      return { status: 500, body: { error: 'INTERNAL_SERVER_ERROR' } };
+    }
   }
 
   /** POST /api/v1/services */
