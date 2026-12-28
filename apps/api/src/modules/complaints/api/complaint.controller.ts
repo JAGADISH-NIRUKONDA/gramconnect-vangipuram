@@ -1,4 +1,8 @@
 import {
+  ReassignComplaintUseCase,
+  type ReassignComplaintInput,
+} from '../application/reassign-complaint.usecase';
+import {
   AddComplaintCommentUseCase,
   ListComplaintCommentsUseCase,
   type AddComplaintCommentInput,
@@ -53,6 +57,7 @@ export class ComplaintController {
     private readonly updateComplaintPriority?: UpdateComplaintPriorityUseCase,
     private readonly addComplaintComment?: AddComplaintCommentUseCase,
     private readonly listComplaintComments?: ListComplaintCommentsUseCase,
+    private readonly reassignComplaint?: ReassignComplaintUseCase,
   ) {}
 
   /** GET /api/v1/complaints/categories */
@@ -88,6 +93,37 @@ export class ComplaintController {
           status: 400,
           body: { error: 'VALIDATION_ERROR', details: err.details },
         };
+      }
+      return { status: 500, body: { error: 'INTERNAL_SERVER_ERROR' } };
+    }
+  }
+
+  /** PATCH /api/v1/complaints/:id/reassign */
+  async reassign(req: {
+    params: { id: string };
+    body: Partial<ReassignComplaintInput>;
+    authUserId?: string;
+  }): Promise<HttpResponse> {
+    if (!this.reassignComplaint) {
+      return { status: 501, body: { error: 'NOT_IMPLEMENTED' } };
+    }
+    try {
+      const updated = await this.reassignComplaint.execute({
+        complaintId: req.params.id,
+        newStaffId: req.body?.newStaffId,
+        reason: req.body?.reason,
+        reassignedBy: req.authUserId ?? req.body?.reassignedBy,
+      });
+      return { status: 200, body: { data: updated } };
+    } catch (err) {
+      if (err instanceof ValidationError) {
+        return {
+          status: 400,
+          body: { error: 'VALIDATION_ERROR', details: err.details },
+        };
+      }
+      if (err instanceof NotFoundError) {
+        return { status: 404, body: { error: 'NOT_FOUND', message: err.message } };
       }
       return { status: 500, body: { error: 'INTERNAL_SERVER_ERROR' } };
     }
