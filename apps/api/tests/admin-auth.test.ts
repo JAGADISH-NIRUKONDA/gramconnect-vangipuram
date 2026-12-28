@@ -1,0 +1,107 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { once } from "node:events";
+import { readFileSync, unlinkSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import test from "node:test";
+import express from "express";
+import { PrismaClient } from "@prisma/client";
+import { adminRouter } from "../src/modules/admin/index.ts";
+import { requireAccess } from "../src/modules/households/access.ts";
+import { requireRoles, USER_ROLES } from "../src/middleware/rbac.middleware.ts";
+
+const secret = () => randomBytes(32).toString("base64url");
+const digest = (value: string) => createHash("sha256").update(value).digest("hex");
+
+test("administrator bootstrap, login and session boundaries", async t => {
+  const file = `admin-test-${randomUUID()}.db`;
+  process.env.DATABASE_URL = "file:./" + file;
+  const sql = new DatabaseSync("prisma/" + file);
+  sql.exec(readFileSync("prisma/migrations/20261228030000_admin_auth/migration.sql", "utf8"));
+  sql.close();
+  const db = new PrismaClient();
+  const app = express();
+  app.use("/api/admin", adminRouter(db));
+  app.get("/households", requireAccess, (_req, res) => res.sendStatus(204));
+  app.get("/role", (req, _res, next) => {
+    Object.assign(req, { user: { id: randomUUID(), role: USER_ROLES.VILLAGER } });
+    next();
+  }, requireRoles(USER_ROLES.SUPER_ADMIN), (_req, res) => res.sendStatus(204));
+  const server = app.listen(0, "127.0.0.1");
+  t.after(async () => {
+    server.close();
+    await db.$disconnect();
+    unlinkSync("prisma/" + file);
+  });
+  await once(server, "listening");
+  const address = server.address();
+  assert(address && typeof address !== "string");
+  const url = "http://127.0.0.1:" + address.port;
+  const password = secret();
+  async function bootstrap(username: string) {
+    const child = spawn(process.execPath, ["--experimental-strip-types", "scripts/bootstrap-admin.ts", username]);
+    let output = "";
+    child.stdout.on("data", data => output += data);
+    child.stderr.on("data", data => output += data);
+    child.stdin.end(password + "\n");
+    const [code] = await once(child, "close");
+    assert(!output.includes(password));
+    return code;
+  }
+  const results = await Promise.all([bootstrap("first"), bootstrap("second")]);
+  assert.deepEqual(results.sort(), [0, 1]);
+  assert.equal(await bootstrap("another"), 1);
+  assert.equal(await db.administrator.count(), 1);
+  const admin = await db.administrator.findFirstOrThrow();
+  assert.match(admin.passwordHash, /^\$argon2id\$/);
+
+  const login = (value: string, username = admin.username) => fetch(url + "/api/admin/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username, password: value }),
+  });
+  const request = (token: string, path = "/api/admin/me", method = "GET") =>
+    fetch(url + path, { method, headers: { Authorization: "Bearer " + token, "X-Role": "SUPER_ADMIN" } });
+  const signIn = async () => {
+    const response = await login(password);
+    assert.equal(response.status, 200);
+    const { data } = await response.json();
+    assert(Date.parse(data.expiresAt) > Date.now());
+    return data.token as string;
+  };
+
+  await t.test("rejects invalid credentials and non-admin identities", async () => {
+    assert.equal((await login(secret())).status, 401);
+    assert.equal((await login(password, "missing")).status, 401);
+    assert.equal((await fetch(url + "/api/admin/me")).status, 401);
+    assert.equal((await fetch(url + "/role")).status, 403);
+    const household = "adm_" + secret();
+    process.env.HOUSEHOLD_READ_ACCESS = JSON.stringify({ [digest(household)]: [randomUUID()] });
+    assert.equal((await request(household, "/households")).status, 204);
+    assert.equal((await request(household)).status, 401);
+  });
+
+  await t.test("stores only token digests and revokes the current session", async () => {
+    const token = await signIn();
+    const session = await db.adminSession.findFirstOrThrow();
+    assert.equal(session.tokenHash, digest(token));
+    const profile = await request(token);
+    assert.equal(profile.status, 200);
+    assert.deepEqual((await profile.json()).data, { id: admin.id, role: "SUPER_ADMIN" });
+    assert.equal((await request(token, "/api/admin/bootstrap", "POST")).status, 404);
+    assert.equal((await request(token, "/api/admin/logout", "POST")).status, 204);
+    assert.equal((await request(token)).status, 401);
+  });
+
+  await t.test("rejects expired sessions and disabled administrators", async () => {
+    const token = await signIn();
+    await db.adminSession.update({ where: { tokenHash: digest(token) }, data: { expiresAt: new Date(0) } });
+    assert.equal((await request(token)).status, 401);
+    const live = await signIn();
+    await db.administrator.update({ where: { id: admin.id }, data: { isActive: false } });
+    assert.equal((await request(live)).status, 401);
+    assert.equal((await login(password)).status, 401);
+    assert.equal(await bootstrap("replacement"), 1);
+  });
+});

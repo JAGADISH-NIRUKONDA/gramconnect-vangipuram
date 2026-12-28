@@ -65,6 +65,23 @@
 }
 .population dd { margin: .25rem 0 0; font-size: 2rem; font-weight: 700; color: var(--green); }
 
+:is(.notices, .projects) .intro h1 { font-size: clamp(1.6rem, 4vw, 3.25rem); overflow-wrap: anywhere; }
+:is(.notices, .projects) .visitor-links { justify-content: space-between; }
+:is(.notices, .projects) label { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+:is(.notices, .projects) select {
+  font: inherit;
+  color: inherit;
+  background: white;
+  padding: .7rem;
+  border: 1px solid var(--green);
+  border-radius: .5rem;
+}
+:is(.notices, .projects) .visitor-grid { margin-top: 1rem; overflow-wrap: anywhere; }
+:is(.notices, .projects) article h2 { margin: .5rem 0; font-size: 1.25rem; }
+.projects progress { display: block; width: 100%; margin: 1rem 0 .4rem; accent-color: var(--green); }
+.notices time { display: block; margin-bottom: 1rem; font-size: .9rem; }
+.notices article p { white-space: pre-line; }
+
 @media (max-width: 46rem) {
   .visitor .card { padding-block: 1.5rem 45vw; }
   .visitor h1 { overflow-wrap: anywhere; }

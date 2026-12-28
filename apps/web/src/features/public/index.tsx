@@ -40,7 +40,9 @@ export function PublicVisitor() {
       <nav className="visitor-links" aria-label="Quick links">
         <strong>Quick links</strong>
         <Link to="/village">Village overview <span aria-hidden="true">→</span></Link>
-        {topics.map(({ id, label }) => (
+        {topics.map(({ id, label }) => id === 'notices' || id === 'projects' ? (
+          <Link key={id} to={`/${id}`}>{label} <span aria-hidden="true">→</span></Link>
+        ) : (
           <a key={id} href={`#${id}`}>{label} <span aria-hidden="true">↓</span></a>
         ))}
       </nav>
@@ -54,6 +56,8 @@ export function PublicVisitor() {
             </svg>
             <h3 id={`${id}-title`}>{title}</h3>
             <p>{text}</p>
+            {id === 'notices' && <Link to="/notices">View notices <span aria-hidden="true">→</span></Link>}
+            {id === 'projects' && <Link to="/projects">View projects <span aria-hidden="true">→</span></Link>}
             {id === 'services' && <Link to="/citizen">Citizen dashboard <span aria-hidden="true">→</span></Link>}
           </article>
         ))}
