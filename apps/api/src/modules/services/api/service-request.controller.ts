@@ -1,4 +1,10 @@
 import {
+  RequestAdditionalInfoUseCase,
+  SubmitAdditionalInfoUseCase,
+  type RequestAdditionalInfoInput,
+  type SubmitAdditionalInfoInput,
+} from '../application/additional-info.usecase';
+import {
   ReviewServiceRequestUseCase,
   type ReviewServiceRequestInput,
 } from '../application/review-service-request.usecase';
@@ -24,11 +30,73 @@ export class ServiceRequestController {
     private readonly submitUseCase: SubmitServiceRequestUseCase,
     private readonly listUseCase?: ListServiceRequestsUseCase,
     private readonly reviewUseCase?: ReviewServiceRequestUseCase,
+    private readonly requestInfoUseCase?: RequestAdditionalInfoUseCase,
+    private readonly submitInfoUseCase?: SubmitAdditionalInfoUseCase,
   ) {}
 
   /** GET /api/v1/services/categories */
   async listCategories(): Promise<ServiceHttpResponse> {
     return { status: 200, body: { data: listServiceCategories() } };
+  }
+
+  /** POST /api/v1/services/:id/request-info */
+  async requestInfo(req: {
+    params: { id: string };
+    body: Partial<RequestAdditionalInfoInput>;
+    authUserId?: string;
+  }): Promise<ServiceHttpResponse> {
+    if (!this.requestInfoUseCase) {
+      return { status: 501, body: { error: 'NOT_IMPLEMENTED' } };
+    }
+    try {
+      const created = await this.requestInfoUseCase.execute({
+        serviceRequestId: req.params.id,
+        requestedBy: req.authUserId ?? req.body?.requestedBy,
+        message: req.body?.message,
+      });
+      return { status: 201, body: { data: created } };
+    } catch (err) {
+      if (err instanceof ServiceValidationError) {
+        return {
+          status: 400,
+          body: { error: 'VALIDATION_ERROR', details: err.details },
+        };
+      }
+      if (err instanceof ServiceNotFoundError) {
+        return { status: 404, body: { error: 'NOT_FOUND', message: err.message } };
+      }
+      return { status: 500, body: { error: 'INTERNAL_SERVER_ERROR' } };
+    }
+  }
+
+  /** POST /api/v1/services/info-requests/:infoId/respond */
+  async submitInfo(req: {
+    params: { infoId: string };
+    body: Partial<SubmitAdditionalInfoInput>;
+    authUserId?: string;
+  }): Promise<ServiceHttpResponse> {
+    if (!this.submitInfoUseCase) {
+      return { status: 501, body: { error: 'NOT_IMPLEMENTED' } };
+    }
+    try {
+      const updated = await this.submitInfoUseCase.execute({
+        ...req.body,
+        infoRequestId: req.params.infoId,
+        citizenId: req.authUserId ?? req.body?.citizenId,
+      });
+      return { status: 200, body: { data: updated } };
+    } catch (err) {
+      if (err instanceof ServiceValidationError) {
+        return {
+          status: 400,
+          body: { error: 'VALIDATION_ERROR', details: err.details },
+        };
+      }
+      if (err instanceof ServiceNotFoundError) {
+        return { status: 404, body: { error: 'NOT_FOUND', message: err.message } };
+      }
+      return { status: 500, body: { error: 'INTERNAL_SERVER_ERROR' } };
+    }
   }
 
   /** POST /api/v1/services/:id/review */
