@@ -76,3 +76,13 @@ CREATE TABLE IF NOT EXISTS complaint_comments (
 
 CREATE INDEX IF NOT EXISTS idx_complaint_comments_complaint_id
   ON complaint_comments (complaint_id, created_at ASC);
+
+-- PR094: Complaint feedback and rating
+CREATE TABLE IF NOT EXISTS complaint_feedback (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  complaint_id UUID NOT NULL UNIQUE REFERENCES complaints(id) ON DELETE CASCADE,
+  citizen_id UUID NOT NULL,
+  rating SMALLINT NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  comment TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

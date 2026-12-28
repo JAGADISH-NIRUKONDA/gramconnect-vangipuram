@@ -1,4 +1,8 @@
 import {
+  SubmitComplaintFeedbackUseCase,
+  type SubmitComplaintFeedbackInput,
+} from '../application/submit-complaint-feedback.usecase';
+import {
   EscalateComplaintUseCase,
   type EscalateComplaintInput,
 } from '../application/escalate-complaint.usecase';
@@ -63,6 +67,7 @@ export class ComplaintController {
     private readonly listComplaintComments?: ListComplaintCommentsUseCase,
     private readonly reassignComplaint?: ReassignComplaintUseCase,
     private readonly escalateComplaint?: EscalateComplaintUseCase,
+    private readonly submitComplaintFeedback?: SubmitComplaintFeedbackUseCase,
   ) {}
 
   /** GET /api/v1/complaints/categories */
@@ -98,6 +103,37 @@ export class ComplaintController {
           status: 400,
           body: { error: 'VALIDATION_ERROR', details: err.details },
         };
+      }
+      return { status: 500, body: { error: 'INTERNAL_SERVER_ERROR' } };
+    }
+  }
+
+  /** POST /api/v1/complaints/:id/feedback */
+  async submitFeedback(req: {
+    params: { id: string };
+    body: Partial<SubmitComplaintFeedbackInput>;
+    authUserId?: string;
+  }): Promise<HttpResponse> {
+    if (!this.submitComplaintFeedback) {
+      return { status: 501, body: { error: 'NOT_IMPLEMENTED' } };
+    }
+    try {
+      const feedback = await this.submitComplaintFeedback.execute({
+        complaintId: req.params.id,
+        citizenId: req.authUserId ?? req.body?.citizenId,
+        rating: req.body?.rating,
+        comment: req.body?.comment,
+      });
+      return { status: 201, body: { data: feedback } };
+    } catch (err) {
+      if (err instanceof ValidationError) {
+        return {
+          status: 400,
+          body: { error: 'VALIDATION_ERROR', details: err.details },
+        };
+      }
+      if (err instanceof NotFoundError) {
+        return { status: 404, body: { error: 'NOT_FOUND', message: err.message } };
       }
       return { status: 500, body: { error: 'INTERNAL_SERVER_ERROR' } };
     }
