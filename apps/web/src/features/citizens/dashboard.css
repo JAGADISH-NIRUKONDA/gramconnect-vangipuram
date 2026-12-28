@@ -22,6 +22,15 @@
 .citizen-panel dl { margin: 0; display: grid; gap: .6rem; }
 .citizen-panel dt, .citizen-dashboard aside p { font-size: .9rem; }
 .citizen-panel dd { margin: 0; font-weight: 600; }
+.citizen-stats {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 1rem;
+  margin: 0;
+}
+.citizen-stats .citizen-panel { display: flex; flex-direction: column; padding: 1rem; }
+.citizen-stats dd { margin-top: auto; padding-top: .75rem; color: var(--green); font-size: 1.15rem; }
 .citizen-avatar {
   display: grid;
   place-items: center;
