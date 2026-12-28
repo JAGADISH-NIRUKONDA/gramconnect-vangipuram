@@ -6,7 +6,7 @@ import { DashboardPlaceholder } from './components/DashboardPlaceholder';
 import { PublicVisitor } from './features/public';
 import { PublicNotices } from './features/public/PublicNotices';
 import { PublicProjects } from './features/public/PublicProjects';
-import { Citizen } from './features/citizens';
+import { Citizen, HouseholdPage } from './features/citizens';
 import { Profile } from './features/citizens/Profile';
 import { AuthProvider, ProtectedRoute } from './features/citizens/AuthContext';
 import { Login } from './features/citizens/Login';
@@ -26,6 +26,7 @@ createRoot(document.getElementById('root')!).render(
             <Route element={<ProtectedRoute />}>
               <Route path="citizen" element={<Citizen />} />
               <Route path="citizen/profile" element={<Profile />} />
+              <Route path="citizen/household" element={<HouseholdPage />} />
             </Route>
             <Route path="ward-member" element={<WardMember />} />
             <Route path="*" element={<DashboardPlaceholder title="Page not found" />} />
