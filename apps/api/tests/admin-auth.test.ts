@@ -94,6 +94,23 @@ test("administrator bootstrap, login and session boundaries", async t => {
     assert.equal((await request(token)).status, 401);
   });
 
+  await t.test("returns role catalog for authenticated super admin", async () => {
+    assert.equal((await fetch(url + "/api/admin/roles")).status, 401);
+    const token = await signIn();
+    const res = await request(token, "/api/admin/roles");
+    assert.equal(res.status, 200);
+    const raw = await res.text();
+    assert.ok(!raw.includes("passwordHash") && !raw.includes("tokenHash") && !raw.includes(token) && !raw.includes(password));
+    const body = JSON.parse(raw) as { success: boolean; data: Array<{ key: string; displayName: string }> };
+    assert.equal(body.success, true);
+    assert.equal(body.data.length, 6);
+    assert.deepEqual(
+      body.data.map((r) => r.key),
+      Object.values(USER_ROLES),
+    );
+    assert.ok(body.data.every((r) => typeof r.displayName === "string" && r.displayName.length > 0));
+  });
+
   await t.test("rejects expired sessions and disabled administrators", async () => {
     const token = await signIn();
     await db.adminSession.update({ where: { tokenHash: digest(token) }, data: { expiresAt: new Date(0) } });
