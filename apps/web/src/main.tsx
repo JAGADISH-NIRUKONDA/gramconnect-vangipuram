@@ -4,6 +4,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { DashboardPlaceholder } from './components/DashboardPlaceholder';
 import { PublicVisitor } from './features/public';
+import { VillageOverview } from './features/public/VillageOverview';
 import { PublicNotices } from './features/public/PublicNotices';
 import { PublicProjects } from './features/public/PublicProjects';
 import { Citizen, HouseholdPage } from './features/citizens';
@@ -20,6 +21,7 @@ createRoot(document.getElementById('root')!).render(
         <Route element={<AuthProvider />}>
           <Route element={<Layout />}>
             <Route index element={<PublicVisitor />} />
+            <Route path="village" element={<VillageOverview />} />
             <Route path="notices" element={<PublicNotices />} />
             <Route path="projects" element={<PublicProjects />} />
             <Route path="login" element={<Login />} />
