@@ -83,6 +83,20 @@ const formatRoleDisplayName = (role: string) =>
     }));
     sendSuccess(res, 200, "Role catalog", roles);
   });
+  router.get("/sessions", async (req: AuthenticatedRequest, res) => {
+    const now = new Date();
+    const rows = await db.adminSession.findMany({
+      where: { adminId: req.user!.id },
+      select: { createdAt: true, expiresAt: true },
+      orderBy: { createdAt: "desc" },
+    });
+    const sessions = rows.map((session) => ({
+      createdAt: session.createdAt,
+      expiresAt: session.expiresAt,
+      status: session.expiresAt > now ? "active" : "expired",
+    }));
+    sendSuccess(res, 200, "Administrator sessions", sessions);
+  });
   router.post("/logout", async (_req, res) => {
     await db.adminSession.deleteMany({ where: { tokenHash: res.locals.tokenHash } });
     res.sendStatus(204);
