@@ -8,23 +8,37 @@ import './dashboard.css';
 type Household = {
   id: string;
   householdNumber: string;
+  headName: string;
   address: string;
   ward: { wardNumber: number; name: string };
 };
 
-function HouseholdCard({ id }: { id: string }) {
+type Member = { id: string; fullName: string; relationshipToHead: string };
+
+function HouseholdCard({ id, detailed = false }: { id: string; detailed?: boolean }) {
   const { session, logout } = useAuth();
   const [home, setHome] = useState<Household | null>();
+  const [members, setMembers] = useState<Member[]>([]);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!session || !id) return;
     const controller = new AbortController();
-    apiRequest<{ data: Household }>(`households/${encodeURIComponent(id)}`, {
+    const path = `households/${encodeURIComponent(id)}`;
+    const options: RequestInit = {
       headers: { Authorization: `Bearer ${session.token}` },
       cache: 'no-store',
       signal: controller.signal,
-    }).then(({ data }) => {
-      if (!controller.signal.aborted) setHome(data?.id === id ? data : null);
+    };
+    setHome(undefined);
+    Promise.all([
+      apiRequest<{ data: Household }>(path, options),
+      detailed ? apiRequest<{ data: Member[] }>(`${path}/members`, options) : null,
+    ]).then(([{ data }, list]) => {
+      if (controller.signal.aborted) return;
+      if (data?.id !== id || (detailed && !Array.isArray(list?.data))) return setHome(null);
+      setMembers(list?.data ?? []);
+      setHome(data);
     }).catch(error => {
       if (controller.signal.aborted) return;
       if (error instanceof ApiError && error.status === 401) {
@@ -34,21 +48,60 @@ function HouseholdCard({ id }: { id: string }) {
       }
     });
     return () => controller.abort();
-  }, [id, session, logout]);
+  }, [id, session, logout, detailed, attempt]);
 
   return (
     <section className="citizen-panel" id="household">
-      <h2>My household</h2>
+      <h2>{detailed ? 'Household details' : 'My household'}</h2>
       {home ? (
         <dl>
           <div><dt>Household number</dt><dd>{home.householdNumber}</dd></div>
+          {detailed && <div><dt>Head of household</dt><dd>{home.headName}</dd></div>}
           <div><dt>Ward {home.ward.wardNumber}</dt><dd>{home.ward.name}</dd></div>
           <div><dt>Address</dt><dd>{home.address}</dd></div>
         </dl>
       ) : (
         <p role="status">{home === undefined && id ? 'Loading household…' : 'Household information is unavailable.'}</p>
       )}
+      {detailed && home && (
+        <>
+          <h3>Household members</h3>
+          {members.length ? (
+            <dl>
+              {members.map(member => (
+                <div key={member.id}>
+                  <dt>{member.relationshipToHead}</dt>
+                  <dd>{member.fullName}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : <p>No household members listed.</p>}
+        </>
+      )}
+      {detailed && home === null && (
+        <div className="citizen-actions">
+          <button type="button" onClick={() => setAttempt(n => n + 1)}>Try again</button>
+        </div>
+      )}
     </section>
+  );
+}
+
+export function HouseholdPage() {
+  const { householdId } = useOutletContext<CitizenProfile>();
+  const { logout } = useAuth();
+  return (
+    <div className="citizen-content">
+      <section className="citizen-panel">
+        <span className="eyebrow">Citizen dashboard</span>
+        <h1>My household</h1>
+        <Link to="/citizen">← Back to dashboard</Link>
+        <div className="citizen-actions">
+          <button type="button" onClick={() => logout()}>Sign out</button>
+        </div>
+      </section>
+      <HouseholdCard key={householdId} id={householdId} detailed />
+    </div>
   );
 }
 
@@ -64,7 +117,7 @@ export function Citizen() {
         <nav aria-label="Citizen dashboard">
           <a href="#overview">Overview</a>
           <Link to="/citizen/profile">My profile</Link>
-          <a href="#household">My household</a>
+          <Link to="/citizen/household">My household</Link>
           <a href="#services">Citizen services</a>
           <a href="#notifications">Notifications</a>
         </nav>
