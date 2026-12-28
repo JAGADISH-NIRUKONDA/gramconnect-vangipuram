@@ -1,0 +1,56 @@
+:root {
+  font-family: "Segoe UI", system-ui, sans-serif;
+  color: #132f39;
+  background: #fafbf8;
+  --green: #116653;
+  --line: #d9e5de;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+#root { min-height: 100dvh; display: flex; flex-direction: column; }
+.container { width: min(1120px, 92%); margin-inline: auto; }
+a { color: var(--green); }
+:focus-visible { outline: 3px solid #ae5100; outline-offset: 3px; }
+.skip { position: absolute; top: -6rem; padding: 1rem; background: white; }
+.skip:focus { top: 0; }
+
+.site-header { background: white; border-bottom: 1px solid var(--line); }
+.header-inner, .site-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 1.25rem;
+}
+.site-header a { text-decoration: none; }
+.brand { display: flex; align-items: center; gap: .65rem; font-size: 1.35rem; font-weight: 750; }
+.site-header nav { display: flex; gap: .3rem; flex-wrap: wrap; justify-content: center; }
+.site-header nav a {
+  color: #425763;
+  padding: .8rem 1rem;
+  border-radius: .6rem;
+  font-weight: 600;
+}
+.site-header nav a:hover { background: #f1f5f2; }
+.site-header nav a[aria-current] { background: #def2e8; color: #105640; }
+
+main.container { flex: 1; padding-block: clamp(2rem, 8vh, 6rem); }
+.card {
+  border: 1px solid var(--line);
+  border-radius: 1.5rem;
+  background: #eaf5ee url('./village.svg') right bottom / 48% auto no-repeat;
+  padding: clamp(2rem, 7vw, 5rem);
+}
+.intro { max-width: 55%; }
+.eyebrow { color: var(--green); text-transform: uppercase; letter-spacing: .16em; font-weight: 700; font-size: .8rem; }
+.intro h1 { margin: .8rem 0 1.2rem; font-size: clamp(2rem, 5vw, 4rem); letter-spacing: -.045em; line-height: 1.08; }
+.intro p { max-width: 38ch; color: #405961; line-height: 1.65; font-size: 1.1rem; margin: 0; }
+.site-footer { border-top: 1px solid var(--line); color: #51636a; font-size: .875rem; line-height: 1.6; }
+
+@media (max-width: 46rem) {
+  .header-inner, .site-footer { flex-direction: column; text-align: center; gap: .6rem; }
+  .site-header nav a { font-size: .875rem; padding: .85rem .5rem; }
+  .intro { max-width: none; }
+  .card { padding: 1.5rem 1.5rem 45vw; background-size: 90% auto; }
+}

@@ -19,7 +19,34 @@ As outlined in [docs/architecture.md](docs/architecture.md), GramConnect is plan
 
 - Backend uses Node.js, TypeScript and Express in a modular monolith.
 - Prisma manages SQLite and database migrations.
-- The planned web and mobile clients use React and Expo / React Native with TypeScript.
+- The web client uses React, TypeScript, React Router and Vite.
+- The planned mobile client uses Expo / React Native with TypeScript.
+
+## Web setup
+
+Use Node.js 22.17+ and npm. From the repository root run
+
+```sh
+cd apps/web
+npm ci
+cp .env.example .env
+npm run dev
+```
+
+In PowerShell, use `Copy-Item .env.example .env` for the copy step.
+Open the URL Vite prints (usually [localhost:5173](http://localhost:5173)).
+The placeholder routes are Public Visitor (`/`), Citizen (`/citizen`) and
+Ward Member (`/ward-member`). They work without the API and load no personal data.
+
+The client in `src/lib/api.ts` uses `VITE_API_BASE_URL`, defaulting to `/api`.
+Vite forwards development requests under `/api` to `http://localhost:3000`.
+To use another server, set the full API base URL including `/api` before
+starting Vite or building. Keep secrets out of browser environment variables.
+
+From `apps/web`, run `npm run typecheck` for TypeScript checks, `npm run build`
+to check types and produce `dist/`, and `npm run preview` to serve the build.
+For production, route browser navigation to `index.html` and forward `/api`
+to the backend if using the default API base.
 
 ## API setup
 
@@ -45,6 +72,7 @@ Use `npm run dev` for development with automatic restarts.
 
 ## Project structure
 
+- `apps/web/src/` contains shared components, global styles and feature routes.
 - `apps/api/src/index.ts` starts the server and registers the health check.
 - `apps/api/src/modules/` includes empty wards, households and residents directories.
 - `apps/api/prisma/` contains the schema and migration history.
