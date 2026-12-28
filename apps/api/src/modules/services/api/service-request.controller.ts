@@ -1,3 +1,4 @@
+import { TrackServiceRequestUseCase } from '../application/track-service-request.usecase';
 import {
   RequestAdditionalInfoUseCase,
   SubmitAdditionalInfoUseCase,
@@ -32,11 +33,30 @@ export class ServiceRequestController {
     private readonly reviewUseCase?: ReviewServiceRequestUseCase,
     private readonly requestInfoUseCase?: RequestAdditionalInfoUseCase,
     private readonly submitInfoUseCase?: SubmitAdditionalInfoUseCase,
+    private readonly trackUseCase?: TrackServiceRequestUseCase,
   ) {}
 
   /** GET /api/v1/services/categories */
   async listCategories(): Promise<ServiceHttpResponse> {
     return { status: 200, body: { data: listServiceCategories() } };
+  }
+
+  /** GET /api/v1/services/track/:requestNumber */
+  async track(req: {
+    params: { requestNumber: string };
+  }): Promise<ServiceHttpResponse> {
+    if (!this.trackUseCase) {
+      return { status: 501, body: { error: 'NOT_IMPLEMENTED' } };
+    }
+    try {
+      const summary = await this.trackUseCase.execute(req.params.requestNumber);
+      return { status: 200, body: { data: summary } };
+    } catch (err) {
+      if (err instanceof ServiceNotFoundError) {
+        return { status: 404, body: { error: 'NOT_FOUND', message: err.message } };
+      }
+      return { status: 500, body: { error: 'INTERNAL_SERVER_ERROR' } };
+    }
   }
 
   /** POST /api/v1/services/:id/request-info */
