@@ -1,0 +1,24 @@
+.citizen-login { display: grid; gap: 1rem; max-width: 23rem; }
+.citizen-login label { display: grid; gap: .4rem; font-weight: 600; }
+.citizen-login input {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #67817a;
+  border-radius: .5rem;
+  padding: .8rem;
+  font: inherit;
+  font-weight: 400;
+}
+.citizen-login [role="alert"] { color: #922e18; font-size: 1rem; }
+.citizen-actions { display: flex; justify-content: flex-end; margin-bottom: 1rem; }
+.citizen-login button, .citizen-actions button {
+  background: var(--green);
+  color: white;
+  border: 0;
+  border-radius: .6rem;
+  padding: .8rem 1.3rem;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.citizen-login button:disabled { opacity: .7; cursor: wait; }
