@@ -1,3 +1,4 @@
+import { GetServiceHistoryUseCase } from '../application/get-service-history.usecase';
 import { TrackServiceRequestUseCase } from '../application/track-service-request.usecase';
 import {
   RequestAdditionalInfoUseCase,
@@ -34,11 +35,28 @@ export class ServiceRequestController {
     private readonly requestInfoUseCase?: RequestAdditionalInfoUseCase,
     private readonly submitInfoUseCase?: SubmitAdditionalInfoUseCase,
     private readonly trackUseCase?: TrackServiceRequestUseCase,
+    private readonly getHistoryUseCase?: GetServiceHistoryUseCase,
   ) {}
 
   /** GET /api/v1/services/categories */
   async listCategories(): Promise<ServiceHttpResponse> {
     return { status: 200, body: { data: listServiceCategories() } };
+  }
+
+  /** GET /api/v1/services/:id/history */
+  async getHistory(req: { params: { id: string } }): Promise<ServiceHttpResponse> {
+    if (!this.getHistoryUseCase) {
+      return { status: 501, body: { error: 'NOT_IMPLEMENTED' } };
+    }
+    try {
+      const entries = await this.getHistoryUseCase.execute(req.params.id);
+      return { status: 200, body: { data: entries } };
+    } catch (err) {
+      if (err instanceof ServiceNotFoundError) {
+        return { status: 404, body: { error: 'NOT_FOUND', message: err.message } };
+      }
+      return { status: 500, body: { error: 'INTERNAL_SERVER_ERROR' } };
+    }
   }
 
   /** GET /api/v1/services/track/:requestNumber */
