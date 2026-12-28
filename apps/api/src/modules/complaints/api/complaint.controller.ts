@@ -1,3 +1,4 @@
+import { listComplaintCategories } from '../domain/complaint-category';
 import {
   SubmitComplaintUseCase,
   ValidationError,
@@ -16,6 +17,11 @@ export interface SubmitComplaintRequest {
 
 export class ComplaintController {
   constructor(private readonly submitComplaint: SubmitComplaintUseCase) {}
+
+  /** GET /api/v1/complaints/categories */
+  async listCategories(): Promise<HttpResponse> {
+    return { status: 200, body: { data: listComplaintCategories() } };
+  }
 
   /** POST /api/v1/complaints */
   async submit(req: SubmitComplaintRequest): Promise<HttpResponse> {

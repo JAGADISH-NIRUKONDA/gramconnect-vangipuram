@@ -1,5 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import {
+  isValidComplaintCategory,
+  type ComplaintCategory,
+} from '../domain/complaint-category';
+import {
   createComplaintEntity,
   type Complaint,
   type ComplaintPriority,
@@ -9,6 +13,7 @@ import type { ComplaintRepository } from '../infrastructure/complaint.repository
 export interface SubmitComplaintInput {
   title: string;
   description: string;
+  category?: ComplaintCategory;
   wardNumber: number;
   location?: string | null;
   citizenId: string;
@@ -49,6 +54,9 @@ export function validateSubmitComplaintInput(
   if (input.priority !== undefined && !VALID_PRIORITIES.has(input.priority)) {
     errors.priority = 'Invalid priority value.';
   }
+  if (input.category !== undefined && !isValidComplaintCategory(input.category)) {
+    errors.category = 'Invalid complaint category.';
+  }
 
   if (Object.keys(errors).length > 0) {
     throw new ValidationError(errors);
@@ -57,6 +65,7 @@ export function validateSubmitComplaintInput(
   return {
     title: input.title!.trim(),
     description: input.description!.trim(),
+    category: input.category ?? 'OTHER',
     wardNumber: input.wardNumber!,
     location: input.location?.trim() || null,
     citizenId: input.citizenId!.trim(),
@@ -73,6 +82,7 @@ export class SubmitComplaintUseCase {
       id: randomUUID(),
       title: input.title,
       description: input.description,
+      category: input.category,
       wardNumber: input.wardNumber,
       location: input.location,
       citizenId: input.citizenId,

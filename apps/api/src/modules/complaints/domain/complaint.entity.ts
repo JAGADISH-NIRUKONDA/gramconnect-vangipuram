@@ -1,3 +1,5 @@
+import type { ComplaintCategory } from './complaint-category';
+
 export type ComplaintStatus =
   | 'OPEN'
   | 'ASSIGNED'
@@ -13,6 +15,7 @@ export interface Complaint {
   id: string;
   title: string;
   description: string;
+  category: ComplaintCategory;
   wardNumber: number;
   location?: string | null;
   citizenId: string;
@@ -26,6 +29,7 @@ export interface CreateComplaintRecord {
   id: string;
   title: string;
   description: string;
+  category?: ComplaintCategory;
   wardNumber: number;
   location?: string | null;
   citizenId: string;
@@ -41,6 +45,7 @@ export function createComplaintEntity(
     id: input.id,
     title: input.title.trim(),
     description: input.description.trim(),
+    category: input.category ?? 'OTHER',
     wardNumber: input.wardNumber,
     location: input.location?.trim() || null,
     citizenId: input.citizenId,
