@@ -39,6 +39,7 @@ export function PublicVisitor() {
 
       <nav className="visitor-links" aria-label="Quick links">
         <strong>Quick links</strong>
+        <Link to="/village">Village overview <span aria-hidden="true">→</span></Link>
         {topics.map(({ id, label }) => (
           <a key={id} href={`#${id}`}>{label} <span aria-hidden="true">↓</span></a>
         ))}
