@@ -14,6 +14,22 @@ export function wardRouter(db: PrismaClient) {
     res.json({ data: wards });
   });
 
+  router.get("/:id", async (req, res) => {
+    const id = req.params.id.toLowerCase();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id)) {
+      return res.status(400).json({
+        error: "VALIDATION_ERROR",
+        details: { id: "Expected a valid ward UUID." },
+      });
+    }
+
+    const ward = await db.ward.findUnique({ where: { id } });
+    if (!ward) {
+      return res.status(404).json({ error: "NOT_FOUND", message: "Ward not found." });
+    }
+    res.json({ data: ward });
+  });
+
   router.post("/", express.json(), async (req, res) => {
     const { wardNumber, name, description } = req.body ?? {};
     const details: Record<string, string> = {};
