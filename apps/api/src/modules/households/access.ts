@@ -3,25 +3,33 @@ import type { RequestHandler } from "express";
 
 export const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
-export const requireAccess: RequestHandler = (req, res, next) => {
+const checkAccess = (allowOwnership: boolean): RequestHandler => (req, res, next) => {
   const grants = req.method === "PATCH" || req.method === "POST" ? process.env.HOUSEHOLD_WRITE_ACCESS : process.env.HOUSEHOLD_READ_ACCESS;
   const access = JSON.parse(grants || "{}");
   const token = req.get("Authorization")?.match(/^Bearer +([^\s]+)$/i)?.[1];
   const digest = token && createHash("sha256").update(token).digest("hex");
-  if (!digest || !Object.hasOwn(access, digest)) {
+  const owners = allowOwnership ? JSON.parse(process.env.HOUSEHOLD_OWNERSHIP || "{}") : {};
+  if (!digest || (!Object.hasOwn(access, digest) && !Object.hasOwn(owners, digest))) {
     return res.set("WWW-Authenticate", "Bearer").status(401).json({ error: "UNAUTHORIZED" });
   }
 
-  const wardIds: unknown = access[digest];
-  if (!Array.isArray(wardIds) || !wardIds.length || !wardIds.every(id => typeof id === "string")) {
+  const wardIds: unknown = access[digest] ?? [];
+  const ownedIds: unknown = owners[digest] ?? [];
+  if (!Array.isArray(wardIds) || !wardIds.every(id => typeof id === "string") ||
+      !Array.isArray(ownedIds) || !ownedIds.every(id => typeof id === "string") ||
+      (!wardIds.length && !ownedIds.length)) {
     return res.status(403).json({ error: "FORBIDDEN" });
   }
 
   res.locals.digest = digest;
   res.locals.wardIds = wardIds;
+  res.locals.ownedIds = ownedIds;
   res.set("Cache-Control", "no-store");
   next();
 };
+
+export const requireAccess = checkAccess(false);
+export const requireWardOrOwnership = checkAccess(true);
 
 export const notFound = { error: "NOT_FOUND", message: "Household not found." };
 export const requireOwnership: RequestHandler = (req, res, next) => {

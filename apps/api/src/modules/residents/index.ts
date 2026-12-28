@@ -1,29 +1,54 @@
 import express, { type ErrorRequestHandler } from "express";
 import { Prisma, type PrismaClient } from "@prisma/client";
-import { requireAccess, requireOwnership, notFound } from "../households/access.ts";
+import { requireAccess, requireOwnership, requireWardOrOwnership, notFound, uuid } from "../households/access.ts";
 
 export type { Resident } from "@prisma/client";
 
 export function residentRouter(db: PrismaClient) {
   const router = express.Router();
 
+  const profile = {
+    id: true,
+    fullName: true,
+    isActive: true,
+    household: {
+      select: {
+        id: true,
+        householdNumber: true,
+        ward: { select: { id: true, wardNumber: true, name: true } },
+      },
+    },
+  } as const;
+
   router.get("/", requireAccess, async (_req, res) => {
     const residents = await db.resident.findMany({
       where: { household: { wardId: { in: res.locals.wardIds } } },
-      select: {
-        id: true,
-        fullName: true,
-        isActive: true,
-        household: {
-          select: {
-            id: true,
-            householdNumber: true,
-            ward: { select: { id: true, wardNumber: true, name: true } },
-          },
-        },
-      },
+      select: profile,
     });
     res.json({ data: residents });
+  });
+
+  router.get("/:id", requireWardOrOwnership, async (req, res) => {
+    const id = typeof req.params.id === "string" ? req.params.id.toLowerCase() : "";
+    if (!uuid.test(id)) {
+      return res.status(400).json({
+        error: "VALIDATION_ERROR",
+        details: { id: "Expected a valid resident UUID." },
+      });
+    }
+
+    const resident = await db.resident.findUnique({
+      where: {
+        id,
+        OR: [
+          { householdId: { in: res.locals.ownedIds } },
+          { household: { wardId: { in: res.locals.wardIds } } },
+        ],
+      },
+      select: profile,
+    });
+    if (!resident) return res.status(404).json({ error: "NOT_FOUND", message: "Resident not found." });
+    res.json({ data: resident });
   });
 
   router.post("/", requireAccess, express.json(), requireOwnership, async (req, res) => {
