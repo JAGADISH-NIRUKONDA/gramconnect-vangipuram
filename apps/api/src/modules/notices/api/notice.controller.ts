@@ -1,4 +1,8 @@
 import {
+  ExpireDueNoticesUseCase,
+  UpdateNoticeExpiryUseCase,
+} from '../application/notice-expiry.usecase';
+import {
   ListNoticesUseCase,
   type ListNoticesQuery,
 } from '../application/list-notices.usecase';
@@ -25,7 +29,50 @@ export class NoticeController {
     private readonly publishNotice?: PublishNoticeUseCase,
     private readonly archiveNotice?: ArchiveNoticeUseCase,
     private readonly listNotices?: ListNoticesUseCase,
+    private readonly updateNoticeExpiry?: UpdateNoticeExpiryUseCase,
+    private readonly expireDueNotices?: ExpireDueNoticesUseCase,
   ) {}
+
+  /** PATCH /api/v1/notices/:id/expiry */
+  async updateExpiry(req: {
+    params: { id: string };
+    body: { expiresAt: string | Date | null };
+  }): Promise<NoticeHttpResponse> {
+    if (!this.updateNoticeExpiry) {
+      return { status: 501, body: { error: 'NOT_IMPLEMENTED' } };
+    }
+    try {
+      const updated = await this.updateNoticeExpiry.execute({
+        noticeId: req.params.id,
+        expiresAt: req.body?.expiresAt ?? null,
+      });
+      return { status: 200, body: { data: updated } };
+    } catch (err) {
+      if (err instanceof NoticeValidationError) {
+        return {
+          status: 400,
+          body: { error: 'VALIDATION_ERROR', details: err.details },
+        };
+      }
+      if (err instanceof NoticeNotFoundError) {
+        return { status: 404, body: { error: 'NOT_FOUND', message: err.message } };
+      }
+      return { status: 500, body: { error: 'INTERNAL_SERVER_ERROR' } };
+    }
+  }
+
+  /** POST /api/v1/notices/expire-due */
+  async expireDue(): Promise<NoticeHttpResponse> {
+    if (!this.expireDueNotices) {
+      return { status: 501, body: { error: 'NOT_IMPLEMENTED' } };
+    }
+    try {
+      const result = await this.expireDueNotices.execute();
+      return { status: 200, body: { data: result } };
+    } catch {
+      return { status: 500, body: { error: 'INTERNAL_SERVER_ERROR' } };
+    }
+  }
 
   /** GET /api/v1/notices/categories */
   async listCategories(): Promise<NoticeHttpResponse> {
