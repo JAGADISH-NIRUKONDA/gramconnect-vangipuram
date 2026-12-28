@@ -24,6 +24,8 @@ export interface Complaint {
   assignedAt: Date | null;
   status: ComplaintStatus;
   priority: ComplaintPriority;
+  escalationLevel: number;
+  escalatedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -41,6 +43,8 @@ export interface CreateComplaintRecord {
   assignedAt?: Date | null;
   status?: ComplaintStatus;
   priority?: ComplaintPriority;
+  escalationLevel?: number;
+  escalatedAt?: Date | null;
 }
 
 export function createComplaintEntity(
@@ -60,6 +64,8 @@ export function createComplaintEntity(
     assignedAt: input.assignedAt ?? null,
     status: input.status ?? 'OPEN',
     priority: input.priority ?? 'MEDIUM',
+    escalationLevel: input.escalationLevel ?? 0,
+    escalatedAt: input.escalatedAt ?? null,
     createdAt: now,
     updatedAt: now,
   };

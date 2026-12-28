@@ -18,6 +18,8 @@ CREATE TABLE IF NOT EXISTS complaints (
     CHECK (status IN ('OPEN', 'ASSIGNED', 'IN_PROGRESS', 'ESCALATED', 'RESOLVED', 'CLOSED', 'REJECTED')),
   priority VARCHAR(16) NOT NULL DEFAULT 'MEDIUM'
     CHECK (priority IN ('LOW', 'MEDIUM', 'HIGH', 'CRITICAL')),
+  escalation_level SMALLINT NOT NULL DEFAULT 0 CHECK (escalation_level BETWEEN 0 AND 3),
+  escalated_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -74,3 +76,13 @@ CREATE TABLE IF NOT EXISTS complaint_comments (
 
 CREATE INDEX IF NOT EXISTS idx_complaint_comments_complaint_id
   ON complaint_comments (complaint_id, created_at ASC);
+
+-- PR094: Complaint feedback and rating
+CREATE TABLE IF NOT EXISTS complaint_feedback (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  complaint_id UUID NOT NULL UNIQUE REFERENCES complaints(id) ON DELETE CASCADE,
+  citizen_id UUID NOT NULL,
+  rating SMALLINT NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  comment TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

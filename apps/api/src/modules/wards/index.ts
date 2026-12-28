@@ -14,6 +14,58 @@ export function wardRouter(db: PrismaClient) {
     res.json({ data: wards });
   });
 
+  router.param("id", (req, res, next, value: string) => {
+    const id = value.toLowerCase();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id)) {
+      return res.status(400).json({
+        error: "VALIDATION_ERROR",
+        details: { id: "Expected a valid ward UUID." },
+      });
+    }
+
+    req.params.id = id;
+    next();
+  });
+
+  router.get("/:id", async (req, res) => {
+    const ward = await db.ward.findUnique({ where: { id: req.params.id } });
+    if (!ward) {
+      return res.status(404).json({ error: "NOT_FOUND", message: "Ward not found." });
+    }
+    res.json({ data: ward });
+  });
+
+  router.patch("/:id", express.json(), async (req, res) => {
+    const { name, description, isActive } = req.body ?? {};
+    const keys = Object.keys(req.body ?? {});
+    const details: Record<string, string> = {};
+    if (!keys.length || keys.some(key => !["name", "description", "isActive"].includes(key))) {
+      details.body = "Provide only name, description or isActive, with at least one field.";
+    }
+    if (name !== undefined && (typeof name !== "string" || !name.trim())) {
+      details.name = "Ward name is required.";
+    }
+    if (description != null && typeof description !== "string") {
+      details.description = "Expected a string.";
+    }
+    if (isActive !== undefined && typeof isActive !== "boolean") {
+      details.isActive = "Expected a boolean.";
+    }
+    if (Object.keys(details).length) {
+      return res.status(400).json({ error: "VALIDATION_ERROR", details });
+    }
+
+    const ward = await db.ward.update({
+      where: { id: req.params.id },
+      data: {
+        name: name?.trim(),
+        description: description === null ? null : description?.trim(),
+        isActive,
+      },
+    });
+    res.json({ data: ward });
+  });
+
   router.post("/", express.json(), async (req, res) => {
     const { wardNumber, name, description } = req.body ?? {};
     const details: Record<string, string> = {};
@@ -37,6 +89,9 @@ export function wardRouter(db: PrismaClient) {
   });
 
   const handleError: ErrorRequestHandler = (err, _req, res, _next) => {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2025") {
+      return res.status(404).json({ error: "NOT_FOUND", message: "Ward not found." });
+    }
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
       return res.status(409).json({ error: "DUPLICATE_WARD_NUMBER" });
     }
