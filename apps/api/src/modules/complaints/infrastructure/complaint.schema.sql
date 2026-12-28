@@ -59,3 +59,18 @@ CREATE TABLE IF NOT EXISTS complaint_history (
 
 CREATE INDEX IF NOT EXISTS idx_complaint_history_complaint_id
   ON complaint_history (complaint_id, created_at ASC);
+
+-- PR091: Complaint comments
+CREATE TABLE IF NOT EXISTS complaint_comments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  complaint_id UUID NOT NULL REFERENCES complaints(id) ON DELETE CASCADE,
+  author_id UUID NOT NULL,
+  author_role VARCHAR(16) NOT NULL
+    CHECK (author_role IN ('CITIZEN', 'STAFF', 'SECRETARY', 'ADMIN')),
+  body TEXT NOT NULL,
+  is_internal BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_complaint_comments_complaint_id
+  ON complaint_comments (complaint_id, created_at ASC);
