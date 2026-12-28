@@ -151,6 +151,37 @@ test("administrator bootstrap, login and session boundaries", async t => {
     assert.equal(typeof body.data.pagination.totalPages, "number");
   });
 
+  await t.test("deactivates citizen account and revokes sessions", async () => {
+    const id = randomUUID();
+    assert.equal((await fetch(url + `/api/admin/citizens/${id}/deactivate`, { method: "PATCH" })).status, 401);
+    const token = await signIn();
+    assert.equal((await request(token, "/api/admin/citizens/not-a-uuid/deactivate", "PATCH")).status, 400);
+    assert.equal((await request(token, `/api/admin/citizens/${id}/deactivate`, "PATCH")).status, 404);
+
+    const household = await db.household.create({ data: { wardNumber: 1, houseNumber: "1-1" } });
+    const resident = await db.resident.create({ data: { householdId: household.id, fullName: "Test Resident" } });
+    const account = await db.citizenAccount.create({
+      data: {
+        residentId: resident.id,
+        username: "test-deactivate",
+        passwordHash: await hashPassword(secret()),
+        isActive: true,
+      },
+    });
+    await db.citizenSession.create({
+      data: { tokenHash: digest(secret()), accountId: account.id, expiresAt: new Date(Date.now() + 60_000) },
+    });
+
+    const res = await request(token, `/api/admin/citizens/${account.id}/deactivate`, "PATCH");
+    assert.equal(res.status, 200);
+    const raw = await res.text();
+    assert.ok(!raw.includes("passwordHash") && !raw.includes("tokenHash"));
+    const body = JSON.parse(raw) as { success: boolean; data: { id: string; isActive: boolean } };
+    assert.equal(body.success, true);
+    assert.deepEqual(body.data, { id: account.id, isActive: false });
+    assert.equal(await db.citizenSession.count({ where: { accountId: account.id } }), 0);
+  });
+
   await t.test("rejects expired sessions and disabled administrators", async () => {
     const token = await signIn();
     await db.adminSession.update({ where: { tokenHash: digest(token) }, data: { expiresAt: new Date(0) } });
