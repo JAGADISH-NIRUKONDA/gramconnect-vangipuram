@@ -64,10 +64,24 @@ export function adminRouter(db: PrismaClient) {
     return sendSuccess(res, 200, "Signed in", { token, expiresAt });
   });
 
+const formatRoleDisplayName = (role: string) =>
+  role
+    .toLowerCase()
+    .split("_")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+
   router.use(authenticateAdmin(db), requireRoles(USER_ROLES.SUPER_ADMIN));
   router.post("/citizens", express.json({ limit: "4kb" }), provisionCitizen(db));
   router.get("/me", (req: AuthenticatedRequest, res) => {
     sendSuccess(res, 200, "Administrator profile", req.user);
+  });
+  router.get("/roles", (_req, res) => {
+    const roles = Object.values(USER_ROLES).map((key) => ({
+      key,
+      displayName: formatRoleDisplayName(key),
+    }));
+    sendSuccess(res, 200, "Role catalog", roles);
   });
   router.post("/logout", async (_req, res) => {
     await db.adminSession.deleteMany({ where: { tokenHash: res.locals.tokenHash } });
