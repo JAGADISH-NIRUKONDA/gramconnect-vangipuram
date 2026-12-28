@@ -1,2 +1,3 @@
 export * from './types/staff.types';
 export * from './components/StaffDashboardLayout';
+export * from './pages/StaffOverviewPage';
