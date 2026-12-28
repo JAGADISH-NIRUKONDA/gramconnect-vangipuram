@@ -1,9 +1,12 @@
 import express from "express";
 import { PrismaClient } from "@prisma/client";
+import { wardRouter } from "./modules/wards/index.ts";
 
 const app = express();
 const db = new PrismaClient();
 const port = Number(process.env.PORT ?? 3000);
+
+app.use("/api/wards", wardRouter(db));
 
 app.get("/health", async (_req, res) => {
   try {
