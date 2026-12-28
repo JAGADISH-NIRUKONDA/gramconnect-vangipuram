@@ -1,0 +1,20 @@
+-- PR081: Complaint database model (PostgreSQL)
+
+CREATE TABLE IF NOT EXISTS complaints (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  title VARCHAR(160) NOT NULL,
+  description TEXT NOT NULL,
+  ward_number SMALLINT NOT NULL CHECK (ward_number >= 1),
+  location VARCHAR(255),
+  citizen_id UUID NOT NULL,
+  status VARCHAR(24) NOT NULL DEFAULT 'OPEN'
+    CHECK (status IN ('OPEN', 'ASSIGNED', 'IN_PROGRESS', 'ESCALATED', 'RESOLVED', 'CLOSED', 'REJECTED')),
+  priority VARCHAR(16) NOT NULL DEFAULT 'MEDIUM'
+    CHECK (priority IN ('LOW', 'MEDIUM', 'HIGH', 'CRITICAL')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_complaints_citizen_id ON complaints (citizen_id);
+CREATE INDEX IF NOT EXISTS idx_complaints_ward_status ON complaints (ward_number, status);
+CREATE INDEX IF NOT EXISTS idx_complaints_created_at ON complaints (created_at DESC);
