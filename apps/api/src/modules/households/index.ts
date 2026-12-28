@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import express, { type ErrorRequestHandler } from "express";
 import { Prisma, type PrismaClient } from "@prisma/client";
 
@@ -5,6 +6,31 @@ export type { Household } from "@prisma/client";
 
 export function householdRouter(db: PrismaClient) {
   const router = express.Router();
+
+  router.get("/", async (req, res) => {
+    const access = JSON.parse(process.env.HOUSEHOLD_READ_ACCESS || "{}");
+    const token = req.get("Authorization")?.match(/^Bearer +([^\s]+)$/i)?.[1];
+    const digest = token && createHash("sha256").update(token).digest("hex");
+    if (!digest || !Object.hasOwn(access, digest)) {
+      return res.set("WWW-Authenticate", "Bearer").status(401).json({ error: "UNAUTHORIZED" });
+    }
+
+    const wardIds: unknown = access[digest];
+    if (!Array.isArray(wardIds) || !wardIds.length || !wardIds.every(id => typeof id === "string")) {
+      return res.status(403).json({ error: "FORBIDDEN" });
+    }
+
+    const households = await db.household.findMany({
+      where: { wardId: { in: wardIds } },
+      select: {
+        id: true,
+        householdNumber: true,
+        ward: { select: { id: true, wardNumber: true, name: true } },
+        isActive: true,
+      },
+    });
+    res.set("Cache-Control", "no-store").json({ data: households });
+  });
 
   router.post("/", express.json(), async (req, res) => {
     const details: Record<string, string> = {};
