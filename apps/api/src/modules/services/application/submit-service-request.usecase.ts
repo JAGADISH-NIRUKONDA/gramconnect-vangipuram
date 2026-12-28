@@ -1,5 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import {
+  isValidServiceCategory,
+  type ServiceCategory,
+} from '../domain/service-category';
+import {
   createServiceRequestEntity,
   type ServiceRequest,
 } from '../domain/service-request.entity';
@@ -36,6 +40,7 @@ export class SequentialServiceNumberGenerator implements RequestNumberGenerator 
 
 export interface SubmitServiceRequestInput {
   citizenId: string;
+  category?: ServiceCategory;
   title: string;
   description: string;
   wardNumber: number;
@@ -59,6 +64,9 @@ export class SubmitServiceRequestUseCase {
     if (!Number.isInteger(input.wardNumber) || (input.wardNumber ?? 0) < 1) {
       errors.wardNumber = 'Ward number must be a positive integer.';
     }
+    if (input.category !== undefined && !isValidServiceCategory(input.category)) {
+      errors.category = 'Invalid service category.';
+    }
     if (Object.keys(errors).length > 0) throw new ServiceValidationError(errors);
 
     const requestNumber = await this.numberGenerator.next();
@@ -66,6 +74,7 @@ export class SubmitServiceRequestUseCase {
       id: randomUUID(),
       requestNumber,
       citizenId: input.citizenId!.trim(),
+      category: input.category ?? 'OTHER',
       title: input.title!.trim(),
       description: input.description!.trim(),
       wardNumber: input.wardNumber!,

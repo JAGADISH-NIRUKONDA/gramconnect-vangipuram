@@ -1,3 +1,4 @@
+import { listServiceCategories } from '../domain/service-category';
 import {
   ServiceValidationError,
   SubmitServiceRequestUseCase,
@@ -11,6 +12,11 @@ export interface ServiceHttpResponse<T = unknown> {
 
 export class ServiceRequestController {
   constructor(private readonly submitUseCase: SubmitServiceRequestUseCase) {}
+
+  /** GET /api/v1/services/categories */
+  async listCategories(): Promise<ServiceHttpResponse> {
+    return { status: 200, body: { data: listServiceCategories() } };
+  }
 
   /** POST /api/v1/services */
   async submit(req: {
