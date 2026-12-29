@@ -12,6 +12,10 @@ import { Profile } from './features/citizens/Profile';
 import { AuthProvider, ProtectedRoute } from './features/citizens/AuthContext';
 import { Login } from './features/citizens/Login';
 import { WardMember } from './features/wards';
+import { WardProtected } from './features/wards/WardAuth';
+import { StaffOverviewPage } from './features/staff';
+import { StaffProtected } from './features/staff/StaffAuth';
+import { AdminDashboard } from './features/admin/AdminDashboard';
 import './styles.css';
 
 createRoot(document.getElementById('root')!).render(
@@ -30,7 +34,9 @@ createRoot(document.getElementById('root')!).render(
               <Route path="citizen/profile" element={<Profile />} />
               <Route path="citizen/household" element={<HouseholdPage />} />
             </Route>
-            <Route path="ward-member" element={<WardMember />} />
+            <Route path="ward-member" element={<WardProtected><WardMember /></WardProtected>} />
+            <Route path="staff" element={<StaffProtected><StaffOverviewPage stats={{ assignedComplaints: 0, pendingServiceRequests: 0, resolvedToday: 0, escalatedComplaints: 0, activeFieldVisits: 0 }} activities={[]} /></StaffProtected>} />
+            <Route path="admin" element={<AdminDashboard />} />
             <Route path="*" element={<DashboardPlaceholder title="Page not found" />} />
           </Route>
         </Route>

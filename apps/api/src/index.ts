@@ -4,6 +4,8 @@ import { adminRouter } from "./modules/admin/index.ts";
 import { citizenRouter } from "./modules/citizens/index.ts";
 import { householdRouter } from "./modules/households/index.ts";
 import { residentRouter } from "./modules/residents/index.ts";
+import { staffRouter } from "./modules/staff/index.ts";
+import { wardAuthRouter } from "./modules/ward-auth/index.ts";
 import { wardRouter } from "./modules/wards/index.ts";
 
 const app = express();
@@ -15,6 +17,8 @@ app.use("/api/citizen", citizenRouter(db));
 app.use("/api/wards", wardRouter(db));
 app.use("/api/households", householdRouter(db));
 app.use("/api/residents", residentRouter(db));
+app.use("/api/staff", staffRouter(db));
+app.use("/api/ward-member", wardAuthRouter(db));
 
 app.get("/health", async (_req, res) => {
   try {
