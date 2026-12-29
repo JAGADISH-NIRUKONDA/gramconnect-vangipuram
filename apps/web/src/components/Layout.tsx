@@ -15,6 +15,8 @@ function Header() {
           <NavLink to="/" end>Public Visitor</NavLink>
           <NavLink to="/citizen">Citizen</NavLink>
           <NavLink to="/ward-member">Ward Member</NavLink>
+          <NavLink to="/staff">Staff</NavLink>
+          <NavLink to="/admin">Admin</NavLink>
         </nav>
       </div>
     </header>

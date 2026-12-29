@@ -231,6 +231,33 @@ const formatRoleDisplayName = (role: string) =>
   router.get("/me", (req: AuthenticatedRequest, res) => {
     sendSuccess(res, 200, "Administrator profile", req.user);
   });
+  router.get("/stats", async (_req, res) => {
+    const [
+      totalCitizens,
+      activeCitizens,
+      verifiedCitizens,
+      totalHouseholds,
+      totalWards,
+      totalResidents,
+    ] = await Promise.all([
+      db.citizenAccount.count(),
+      db.citizenAccount.count({ where: { isActive: true } }),
+      db.citizenAccount.count({ where: { verifiedAt: { not: null } } }),
+      db.household.count(),
+      db.ward.count(),
+      db.resident.count(),
+    ]);
+    sendSuccess(res, 200, "Administrator statistics", {
+      totalCitizens,
+      activeCitizens,
+      inactiveCitizens: totalCitizens - activeCitizens,
+      verifiedCitizens,
+      pendingCitizens: totalCitizens - verifiedCitizens,
+      totalHouseholds,
+      totalWards,
+      totalResidents,
+    });
+  });
   router.get("/roles", (_req, res) => {
     const roles = Object.values(USER_ROLES).map((key) => ({
       key,
